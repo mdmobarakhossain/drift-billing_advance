@@ -1,0 +1,16 @@
+{
+  "name": "drift-billing",
+  "version": "2.0.0",
+  "description": "DRIFT Car Accessories Shop Billing and Cash Memo System",
+  "type": "module",
+  "scripts": {
+    "start": "node backend/server.js",
+    "backend": "cd backend && npm start"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.9",
+    "express": "^5.3.0",
+    "mongoose": "^9.11.4"
+  }
+}
