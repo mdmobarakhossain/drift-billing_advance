@@ -1,5 +1,14 @@
 // backend/config/database.js
 import mongoose from "mongoose";
+import dns from "node:dns";
+
+// Configure reliable DNS servers (Google & Cloudflare) to prevent querySrv ECONNREFUSED
+// when local router/ISP DNS fails to resolve MongoDB Atlas SRV records
+try {
+  dns.setServers(["8.8.8.8", "1.1.1.1"]);
+} catch (e) {
+  // Ignore in environments where setting custom DNS servers is restricted
+}
 
 /**
  * Connect to MongoDB Atlas

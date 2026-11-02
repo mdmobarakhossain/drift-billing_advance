@@ -4,13 +4,17 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import cors from "cors";
+import helmet from "helmet";
+import cookieParser from "cookie-parser";
 
 import connectDB from "./config/database.js";
+import authRouter from "./routes/authRoutes.js";
 import billsRouter from "./routes/bills.js";
 import productsRouter from "./routes/products.js";
 import shopProfileRouter from "./routes/shopProfile.js";
 import countersRouter from "./routes/counters.js";
 import settingsRouter from "./routes/settings.js";
+import requireAuth from "./middleware/requireAuth.js";
 import errorHandler from "./middleware/errorHandler.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -26,19 +30,27 @@ const frontendPath = path.resolve(__dirname, "..", "frontend");
 // Connect to MongoDB Atlas
 await connectDB();
 
-// Global Middleware
-app.use(cors());
-app.use(express.json({ limit: "15mb" })); // allows shop logo upload
+// Security Headers (disabled strict CSP to allow Google Fonts, QR Code, and HTML2Canvas CDN libraries)
+app.use(helmet({ contentSecurityPolicy: false }));
+
+// Cookie Parser for HttpOnly authentication cookies
+app.use(cookieParser());
+
+// Global CORS Middleware with credentials enabled
+app.use(
+  cors({
+    origin: true,
+    credentials: true
+  })
+);
+
+app.use(express.json({ limit: "15mb" })); // allows shop logo uploads
 app.use(express.urlencoded({ extended: true, limit: "15mb" }));
 
-// API Routes
-app.use("/api/bills", billsRouter);
-app.use("/api/products", productsRouter);
-app.use("/api/shop-profile", shopProfileRouter);
-app.use("/api/counters", countersRouter);
-app.use("/api/settings", settingsRouter);
+// Public Authentication Routes
+app.use("/api/auth", authRouter);
 
-// Health check endpoint
+// Public Health Check Endpoint
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     status: "ok",
@@ -46,6 +58,13 @@ app.get("/api/health", (req, res) => {
     timestamp: new Date().toISOString()
   });
 });
+
+// Protected Business API Routes (Strictly requires valid JWT session)
+app.use("/api/bills", requireAuth, billsRouter);
+app.use("/api/products", requireAuth, productsRouter);
+app.use("/api/shop-profile", requireAuth, shopProfileRouter);
+app.use("/api/counters", requireAuth, countersRouter);
+app.use("/api/settings", requireAuth, settingsRouter);
 
 // Serve frontend static assets (HTML, CSS, JS, Assets)
 app.use(express.static(frontendPath));
