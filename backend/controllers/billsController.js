@@ -10,7 +10,6 @@ import Counter from "../models/Counter.js";
 async function adjustStock(oldItems = [], newItems = []) {
   const diffs = {};
 
-  // Add back old quantities
   for (const item of oldItems) {
     const key = (item.name || "").trim().toLowerCase();
     if (key) {
@@ -18,7 +17,6 @@ async function adjustStock(oldItems = [], newItems = []) {
     }
   }
 
-  // Deduct new quantities
   for (const item of newItems) {
     const key = (item.name || "").trim().toLowerCase();
     if (key) {
@@ -26,13 +24,9 @@ async function adjustStock(oldItems = [], newItems = []) {
     }
   }
 
-  // Apply to DB
   for (const [nameKey, diff] of Object.entries(diffs)) {
     if (diff !== 0) {
-      await Product.findOneAndUpdate(
-        { name: { $regex: new RegExp(`^${nameKey}$`, "i") }, stock: { $ne: null } },
-        { $inc: { stock: diff } }
-      );
+      await Product.adjustStockByName(nameKey, diff);
     }
   }
 }
@@ -41,25 +35,25 @@ async function adjustStock(oldItems = [], newItems = []) {
 export async function getBills(req, res, next) {
   try {
     const { search, filter } = req.query;
-    const query = {};
+    let bills = await Bill.findAll();
 
     if (search) {
-      const regex = new RegExp(search.trim(), "i");
-      query.$or = [
-        { billNo: regex },
-        { "customer.name": regex },
-        { "customer.phone": regex },
-        { "customer.carNo": regex }
-      ];
+      const q = search.trim().toLowerCase();
+      bills = bills.filter(
+        b =>
+          b.billNo.toLowerCase().includes(q) ||
+          b.customer.name.toLowerCase().includes(q) ||
+          b.customer.phone.toLowerCase().includes(q) ||
+          b.customer.carNo.toLowerCase().includes(q)
+      );
     }
 
     if (filter === "due") {
-      query.due = { $gt: 0.004 };
+      bills = bills.filter(b => b.due > 0.004);
     } else if (filter === "paid") {
-      query.due = { $lte: 0.004 };
+      bills = bills.filter(b => b.due <= 0.004);
     }
 
-    const bills = await Bill.find(query).sort({ ts: -1 }).lean();
     res.status(200).json({ success: true, count: bills.length, data: bills });
   } catch (error) {
     next(error);
@@ -70,9 +64,7 @@ export async function getBills(req, res, next) {
 export async function getBillById(req, res, next) {
   try {
     const { id } = req.params;
-    const bill = await Bill.findOne({
-      $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { billNo: id }]
-    }).lean();
+    const bill = await Bill.findByIdOrNo(id);
 
     if (!bill) {
       return res.status(404).json({ success: false, message: "Bill not found" });
@@ -93,36 +85,24 @@ export async function createBill(req, res, next) {
       return res.status(400).json({ success: false, message: "Bill must have at least one item" });
     }
 
-    // Atomic bill number assignment if not provided or requested
     if (!billData.billNo || billData.autoSeq) {
-      const shop = await ShopProfile.findOne().lean();
+      const shop = await ShopProfile.get();
       const prefix = billData.prefix || shop?.code || "DRF";
-      const counter = await Counter.findOneAndUpdate(
-        { name: "bill" },
-        { $inc: { seq: 1 } },
-        { returnDocument: "after", upsert: true }
-      );
+      const counter = await Counter.increment("bill", prefix);
       billData.billNo = `${prefix}-${String(counter.seq).padStart(5, "0")}`;
     } else {
-      const existing = await Bill.findOne({ billNo: billData.billNo });
+      const existing = await Bill.findByIdOrNo(billData.billNo);
       if (existing) {
         return res.status(409).json({ success: false, message: "A bill with this number already exists" });
       }
-      // Keep counter at least as high as any manual bill number seq
       const parts = String(billData.billNo).split("-");
       const numPart = parseInt(parts.pop(), 10);
       if (!isNaN(numPart)) {
-        await Counter.findOneAndUpdate(
-          { name: "bill", seq: { $lt: numPart } },
-          { $set: { seq: numPart } },
-          { upsert: true }
-        );
+        await Counter.ensureMinSeq("bill", numPart);
       }
     }
 
-    // Adjust product stock
     await adjustStock([], billData.items);
-
     const newBill = await Bill.create(billData);
 
     res.status(201).json({ success: true, data: newBill });
@@ -137,21 +117,15 @@ export async function updateBill(req, res, next) {
     const { id } = req.params;
     const updateData = req.body;
 
-    const existing = await Bill.findOne({
-      $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { billNo: id }]
-    });
-
+    const existing = await Bill.findByIdOrNo(id);
     if (!existing) {
       return res.status(404).json({ success: false, message: "Bill not found to update" });
     }
 
-    // Adjust product stock based on diff
     await adjustStock(existing.items, updateData.items || []);
+    const updated = await Bill.updateByIdOrNo(id, updateData);
 
-    Object.assign(existing, updateData);
-    await existing.save();
-
-    res.status(200).json({ success: true, data: existing });
+    res.status(200).json({ success: true, data: updated });
   } catch (error) {
     next(error);
   }
@@ -161,19 +135,14 @@ export async function updateBill(req, res, next) {
 export async function deleteBill(req, res, next) {
   try {
     const { id } = req.params;
-
-    const bill = await Bill.findOne({
-      $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { billNo: id }]
-    });
+    const bill = await Bill.findByIdOrNo(id);
 
     if (!bill) {
       return res.status(404).json({ success: false, message: "Bill not found" });
     }
 
-    // Restore stock
     await adjustStock(bill.items, []);
-
-    await Bill.deleteOne({ _id: bill._id });
+    await Bill.deleteByIdOrNo(id);
 
     res.status(200).json({ success: true, message: "Bill deleted successfully", data: { billNo: bill.billNo } });
   } catch (error) {

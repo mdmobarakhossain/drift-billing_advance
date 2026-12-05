@@ -5,11 +5,13 @@ import User from "../models/User.js";
 const COOKIE_NAME = process.env.COOKIE_NAME || "drift_auth_token";
 
 // Standard cookie options for HttpOnly auth cookie
-function getAuthCookieOptions() {
-  const isProduction = process.env.NODE_ENV === "production";
+function getAuthCookieOptions(req) {
+  const isHttps = Boolean(req?.secure || req?.headers?.["x-forwarded-proto"] === "https");
+  const isLocalhost = req?.hostname === "localhost" || req?.hostname === "127.0.0.1";
+  const isProductionHttps = process.env.NODE_ENV === "production" && !isLocalhost;
   return {
     httpOnly: true,
-    secure: isProduction,
+    secure: isHttps || isProductionHttps,
     sameSite: "lax",
     maxAge: 8 * 60 * 60 * 1000, // 8 hours in milliseconds
     path: "/"
@@ -34,8 +36,8 @@ export async function login(req, res, next) {
 
     const cleanUsername = String(username).trim().toLowerCase();
 
-    // 2. Query user from MongoDB
-    const user = await User.findOne({ username: cleanUsername });
+    // 2. Query user from Google Sheets
+    const user = await User.findByUsername(cleanUsername);
 
     // 3. Generic authentication check (prevents username enumeration)
     if (!user) {
@@ -46,7 +48,7 @@ export async function login(req, res, next) {
     }
 
     // 4. Verify password
-    const isPasswordValid = await user.comparePassword(String(password));
+    const isPasswordValid = await User.comparePassword(String(password), user.passwordHash);
     if (!isPasswordValid) {
       return res.status(401).json({
         success: false,
@@ -71,7 +73,7 @@ export async function login(req, res, next) {
 
     const token = jwt.sign(
       {
-        id: user._id.toString(),
+        id: String(user.id),
         role: user.role
       },
       jwtSecret,
@@ -81,14 +83,14 @@ export async function login(req, res, next) {
     );
 
     // 7. Store JWT in secure HttpOnly cookie
-    res.cookie(COOKIE_NAME, token, getAuthCookieOptions());
+    res.cookie(COOKIE_NAME, token, getAuthCookieOptions(req));
 
     // 8. Return user profile without any sensitive fields
     res.status(200).json({
       success: true,
       message: "Signed in successfully.",
       data: {
-        id: user._id.toString(),
+        id: String(user.id),
         username: user.username,
         role: user.role
       }
@@ -104,13 +106,8 @@ export async function login(req, res, next) {
  */
 export async function logout(req, res, next) {
   try {
-    const isProduction = process.env.NODE_ENV === "production";
-    res.clearCookie(COOKIE_NAME, {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: "lax",
-      path: "/"
-    });
+    const { httpOnly, secure, sameSite, path } = getAuthCookieOptions(req);
+    res.clearCookie(COOKIE_NAME, { httpOnly, secure, sameSite, path });
 
     res.status(200).json({
       success: true,

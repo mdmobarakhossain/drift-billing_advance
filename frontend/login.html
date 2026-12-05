@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sign In – DRIFT Billing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Racing+Sans+One&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="auth-brand">
+        <h1>DRIFT</h1>
+      </div>
+      <p class="auth-tagline">Shop Billing &amp; POS System</p>
+    </div>
+
+    <div id="authError" class="auth-error" hidden></div>
+
+    <form id="authForm" class="auth-form" autocomplete="on">
+      <div class="auth-field">
+        <label for="authUsername">User ID / Username</label>
+        <input type="text" id="authUsername" placeholder="Enter username" autocomplete="username" required autofocus>
+      </div>
+
+      <div class="auth-field">
+        <label for="authPassword">Password</label>
+        <div class="auth-pass-wrap">
+          <input type="password" id="authPassword" placeholder="Enter password" autocomplete="current-password" required>
+          <button type="button" class="auth-pass-toggle" id="authTogglePass" title="Show/hide password" aria-label="Toggle password visibility">👁️</button>
+        </div>
+      </div>
+
+      <button type="submit" id="authSubmit" class="btn primary auth-btn">
+        <span id="authBtnText">Sign In</span>
+      </button>
+    </form>
+
+    <p class="auth-footer">Protected system • Authorized personnel only</p>
+  </div>
+</div>
+
+<script type="module">
+  import { auth } from "./js/auth.js";
+
+  const form = document.getElementById("authForm");
+  const usernameInput = document.getElementById("authUsername");
+  const passwordInput = document.getElementById("authPassword");
+  const togglePassBtn = document.getElementById("authTogglePass");
+  const errorBox = document.getElementById("authError");
+  const submitBtn = document.getElementById("authSubmit");
+  const btnText = document.getElementById("authBtnText");
+
+  // Check if already authenticated, redirect to /
+  auth.checkAuth().then(user => {
+    if (user) {
+      window.location.replace("/");
+    }
+  });
+
+  // Toggle password visibility
+  togglePassBtn.onclick = () => {
+    const isPass = passwordInput.type === "password";
+    passwordInput.type = isPass ? "text" : "password";
+    togglePassBtn.textContent = isPass ? "🙈" : "👁️";
+  };
+
+  // Form submission
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    errorBox.hidden = true;
+    errorBox.textContent = "";
+
+    const username = usernameInput.value.trim();
+    const password = passwordInput.value;
+
+    if (!username || !password) {
+      errorBox.textContent = "Please enter both username and password.";
+      errorBox.hidden = false;
+      return;
+    }
+
+    submitBtn.disabled = true;
+    btnText.textContent = "Signing In...";
+
+    try {
+      await auth.login(username, password);
+      window.location.replace("/");
+    } catch (err) {
+      errorBox.textContent = err.message || "Invalid username or password.";
+      errorBox.hidden = false;
+      passwordInput.value = "";
+      passwordInput.focus();
+    } finally {
+      submitBtn.disabled = false;
+      btnText.textContent = "Sign In";
+    }
+  };
+</script>
+</body>
+</html>
+

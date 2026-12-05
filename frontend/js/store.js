@@ -22,10 +22,12 @@ const API_BASE = "/api";
 
 /**
  * Universal JSON fetch helper for backend REST APIs
+ * Includes credentials: "include" for HttpOnly cookie exchange
  */
 export async function apiFetch(endpoint, options = {}) {
   const url = `${API_BASE}${endpoint.startsWith("/") ? endpoint : "/" + endpoint}`;
   const config = {
+    credentials: "include", // Ensure HttpOnly authentication cookies are sent and received
     headers: {
       "Content-Type": "application/json",
       ...(options.headers || {})
@@ -45,10 +47,37 @@ export async function apiFetch(endpoint, options = {}) {
     const err = new Error(errorMsg);
     err.status = res.status;
     err.data = data;
+
+    // Dispatch global unauthorized event on protected API 401 failures
+    if (res.status === 401 && !endpoint.includes("/auth/")) {
+      window.dispatchEvent(new CustomEvent("drift:unauthorized", { detail: { endpoint, data } }));
+    }
+
     throw err;
   }
 
   return data;
+}
+
+// ==========================================
+// Authentication APIs
+// ==========================================
+
+export async function apiLogin(username, password) {
+  return apiFetch("/auth/login", {
+    method: "POST",
+    body: { username, password }
+  });
+}
+
+export async function apiLogout() {
+  return apiFetch("/auth/logout", {
+    method: "POST"
+  });
+}
+
+export async function apiGetMe() {
+  return apiFetch("/auth/me");
 }
 
 // ==========================================

@@ -2,13 +2,12 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
-import mongoose from "mongoose";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, "..", ".env") });
 dotenv.config();
 
-import connectDB from "../config/database.js";
+import { initSheets } from "../config/sheetsDB.js";
 import User from "../models/User.js";
 
 async function createAdmin() {
@@ -25,40 +24,33 @@ async function createAdmin() {
     process.exit(1);
   }
 
-  const connected = await connectDB();
-  if (!connected) {
-    console.error("❌ Database connection failed. Cannot seed admin.");
-    process.exit(1);
-  }
-
   try {
-    const existing = await User.findOne({ username });
+    await initSheets();
+    const existing = await User.findByUsername(username);
+    const passwordHash = await User.hashPassword(password);
 
     if (existing) {
       console.log(`ℹ️ User "${username}" already exists. Updating password and ensuring Admin role...`);
-      existing.passwordHash = await User.hashPassword(password);
-      existing.role = "Admin";
-      existing.isActive = true;
-      await existing.save();
-      console.log(`✅ Admin account "${username}" updated successfully!`);
+      await User.updateById(existing.id, {
+        passwordHash,
+        role: "Admin",
+        isActive: true
+      });
+      console.log(`✅ Admin account "${username}" updated successfully in Google Sheets!`);
     } else {
-      const passwordHash = await User.hashPassword(password);
       const newAdmin = await User.create({
         username,
         passwordHash,
         role: "Admin",
         isActive: true
       });
-      console.log(`✅ Admin account "${newAdmin.username}" created successfully with role: ${newAdmin.role}!`);
+      console.log(`✅ Admin account "${newAdmin.username}" created successfully in Google Sheets with role: ${newAdmin.role}!`);
     }
+    process.exit(0);
   } catch (err) {
     console.error("❌ Failed to create admin account:", err.message);
-  } finally {
-    await mongoose.disconnect();
-    console.log("Database disconnected. Seed process complete.");
-    process.exit(0);
+    process.exit(1);
   }
 }
 
 createAdmin();
-

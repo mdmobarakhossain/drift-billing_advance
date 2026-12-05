@@ -4,7 +4,7 @@ import Product from "../models/Product.js";
 // GET /api/products - Fetch products
 export async function getProducts(req, res, next) {
   try {
-    const products = await Product.find().sort({ createdAt: -1 }).lean();
+    const products = await Product.findAll();
     res.status(200).json({ success: true, count: products.length, data: products });
   } catch (error) {
     next(error);
@@ -15,9 +15,7 @@ export async function getProducts(req, res, next) {
 export async function getProductById(req, res, next) {
   try {
     const { id } = req.params;
-    const product = await Product.findOne({
-      $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { id: id }]
-    }).lean();
+    const product = await Product.findById(id);
 
     if (!product) {
       return res.status(404).json({ success: false, message: "Product not found" });
@@ -59,22 +57,20 @@ export async function updateProduct(req, res, next) {
     const { id } = req.params;
     const { name, price, cost, stock, min } = req.body;
 
-    const product = await Product.findOne({
-      $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { id: id }]
-    });
-
-    if (!product) {
+    const existing = await Product.findById(id);
+    if (!existing) {
       return res.status(404).json({ success: false, message: "Product not found to update" });
     }
 
-    if (name) product.name = name.trim();
-    if (price !== undefined) product.price = Number(price);
-    if (cost !== undefined) product.cost = Number(cost);
-    if (stock !== undefined) product.stock = stock === null || stock === "" ? null : Number(stock);
-    if (min !== undefined) product.min = min === null || min === "" ? 3 : Number(min);
+    const updated = await Product.updateById(id, {
+      name: name ? name.trim() : existing.name,
+      price: price !== undefined ? Number(price) : existing.price,
+      cost: cost !== undefined ? Number(cost) : existing.cost,
+      stock: stock !== undefined ? (stock === null || stock === "" ? null : Number(stock)) : existing.stock,
+      min: min !== undefined ? (min === null || min === "" ? 3 : Number(min)) : existing.min
+    });
 
-    await product.save();
-    res.status(200).json({ success: true, data: product });
+    res.status(200).json({ success: true, data: updated });
   } catch (error) {
     next(error);
   }
@@ -84,18 +80,14 @@ export async function updateProduct(req, res, next) {
 export async function deleteProduct(req, res, next) {
   try {
     const { id } = req.params;
+    const deleted = await Product.deleteById(id);
 
-    const result = await Product.findOneAndDelete({
-      $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { id: id }]
-    });
-
-    if (!result) {
+    if (!deleted) {
       return res.status(404).json({ success: false, message: "Product not found" });
     }
 
-    res.status(200).json({ success: true, message: "Product deleted", data: { id: result.id || result._id } });
+    res.status(200).json({ success: true, message: "Product deleted", data: { id: deleted.id } });
   } catch (error) {
     next(error);
   }
 }
-

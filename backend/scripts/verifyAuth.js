@@ -1,16 +1,15 @@
 // backend/scripts/verifyAuth.js
-// Automated verification suite for DRIFT Billing Authentication System
+// Automated verification suite for DRIFT Billing Authentication & Google Sheets Integration
 
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
-import mongoose from "mongoose";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, "..", ".env") });
 
-import connectDB from "../config/database.js";
+import { deleteRow } from "../config/sheetsDB.js";
 import User from "../models/User.js";
 
 const BASE_URL = "http://localhost:5000";
@@ -55,7 +54,7 @@ async function startServer() {
       if (!started) {
         reject(new Error("Timeout waiting for server to start"));
       }
-    }, 15000);
+    }, 20000);
   });
 }
 
@@ -68,17 +67,14 @@ function stopServer() {
 }
 
 async function runTests() {
-  console.log("=================================================");
-  console.log("DRIFT BILLING AUTHENTICATION VERIFICATION SUITE");
-  console.log("=================================================");
+  console.log("==========================================================");
+  console.log("DRIFT BILLING GOOGLE SHEETS & AUTH VERIFICATION SUITE");
+  console.log("==========================================================");
 
   try {
     console.log("Starting server...");
     await startServer();
     console.log("Server is running on port 5000.\n");
-
-    // Also connect to DB for test fixture setup
-    await connectDB();
 
     // 1. Health check
     const healthRes = await fetch(`${BASE_URL}/api/health`);
@@ -162,7 +158,7 @@ async function runTests() {
       `HTTP ${invalidLogin.status}`
     );
 
-    // 10. Login with valid credentials -> 200, Sets HttpOnly cookie, returns user data without passwordHash
+    // 10. Login with valid credentials -> 200, Sets HttpOnly cookie
     const validLogin = await fetch(`${BASE_URL}/api/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -183,12 +179,11 @@ async function runTests() {
       `Cookie: ${hasCookie ? "Yes" : "No"}, HttpOnly: ${isHttpOnly}, Role: ${validJson.data?.role}`
     );
 
-    // Extract cookie value for subsequent authenticated requests
     const cookieMatch = setCookieHeader.match(/drift_auth_token=([^;]+)/);
     const authToken = cookieMatch ? cookieMatch[1] : null;
     const cookieHeader = `drift_auth_token=${authToken}`;
 
-    // 11. GET /api/auth/me with cookie -> 200 returns user data
+    // 11. GET /api/auth/me with cookie -> 200
     const meAuth = await fetch(`${BASE_URL}/api/auth/me`, {
       headers: { Cookie: cookieHeader }
     });
@@ -229,17 +224,19 @@ async function runTests() {
       `HTTP ${shopAuth.status}`
     );
 
-    // 15. Inactive user test
+    // 15. Inactive user test in Google Sheets
     const testInactiveUser = "test_inactive_audit";
-    await User.deleteOne({ username: testInactiveUser });
+    const existingInactive = await User.findByUsername(testInactiveUser);
+    if (existingInactive) {
+      await deleteRow("Users", "id", existingInactive.id);
+    }
     const inactivePasswordHash = await User.hashPassword("TestPass123!");
-    const inactiveUser = new User({
+    const createdInactive = await User.create({
       username: testInactiveUser,
       passwordHash: inactivePasswordHash,
       role: "Cashier",
       isActive: false
     });
-    await inactiveUser.save();
 
     const inactiveLogin = await fetch(`${BASE_URL}/api/auth/login`, {
       method: "POST",
@@ -249,10 +246,10 @@ async function runTests() {
     const inactiveJson = await inactiveLogin.json();
     record(
       "Deactivated user login rejected with 403 Forbidden",
-      (inactiveLogin.status === 403 || inactiveLogin.status === 401) && inactiveJson.message?.includes("deactivated"),
+      inactiveLogin.status === 403 && inactiveJson.message?.includes("deactivated"),
       `HTTP ${inactiveLogin.status}: ${inactiveJson.message}`
     );
-    await User.deleteOne({ username: testInactiveUser });
+    await deleteRow("Users", "id", createdInactive.id);
 
     // 16. Logout endpoint clears cookie
     const logoutRes = await fetch(`${BASE_URL}/api/auth/logout`, {
@@ -260,7 +257,10 @@ async function runTests() {
       headers: { Cookie: cookieHeader }
     });
     const logoutCookie = logoutRes.headers.get("set-cookie") || "";
-    const cookieCleared = logoutCookie.includes("drift_auth_token=;") || logoutCookie.includes("Max-Age=0") || logoutCookie.includes("expires=");
+    const cookieCleared =
+      logoutCookie.includes("drift_auth_token=;") ||
+      logoutCookie.includes("Max-Age=0") ||
+      logoutCookie.includes("expires=");
     record(
       "POST /api/auth/logout clears authentication cookie",
       logoutRes.status === 200 && cookieCleared,
@@ -268,7 +268,6 @@ async function runTests() {
     );
 
     // 17. Access after logout fails with 401
-    // (Simulating browser clearing cookie or sending expired cookie)
     const afterLogoutRes = await fetch(`${BASE_URL}/api/bills`, {
       headers: { Cookie: "drift_auth_token=" }
     });
@@ -281,11 +280,9 @@ async function runTests() {
     // 18. Static file serving checks
     const indexRes = await fetch(`${BASE_URL}/`);
     const indexHtml = await indexRes.text();
-    const hasAuthScreen = indexHtml.includes('id="authScreen"');
-    const hasAppContainer = indexHtml.includes('id="appContainer"');
     record(
       "Static / serves index.html with authScreen & appContainer",
-      indexRes.status === 200 && hasAuthScreen && hasAppContainer,
+      indexRes.status === 200 && indexHtml.includes('id="authScreen"') && indexHtml.includes('id="appContainer"'),
       `HTTP ${indexRes.status}`
     );
 
@@ -311,22 +308,17 @@ async function runTests() {
       jsRes.status === 200,
       `HTTP ${jsRes.status}`
     );
-
   } catch (err) {
     console.error("Test execution error:", err);
     record("Verification Suite", false, err.message);
   } finally {
-    console.log("\n=================================================");
+    console.log("\n==========================================================");
     const passedCount = results.filter(r => r.passed).length;
     const totalCount = results.length;
     console.log(`SUMMARY: ${passedCount} / ${totalCount} tests passed`);
-    console.log("=================================================");
+    console.log("==========================================================");
 
     stopServer();
-    try {
-      await mongoose.disconnect();
-    } catch (e) {}
-
     process.exit(passedCount === totalCount ? 0 : 1);
   }
 }

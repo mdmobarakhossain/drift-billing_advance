@@ -6,16 +6,16 @@ import Bill from "../models/Bill.js";
 // GET /api/counters - Fetch current counter
 export async function getCounter(req, res, next) {
   try {
-    let counter = await Counter.findOne({ name: "bill" }).lean();
+    let counter = await Counter.findByName("bill");
     if (!counter) {
-      // Find highest existing bill number if any
-      const highestBill = await Bill.findOne().sort({ createdAt: -1 }).lean();
+      const bills = await Bill.findAll();
+      const highestBill = bills[0];
       let initSeq = 0;
       if (highestBill && highestBill.billNo) {
         const parts = String(highestBill.billNo).split("-");
         initSeq = parseInt(parts.pop(), 10) || 0;
       }
-      counter = await Counter.create({ name: "bill", seq: initSeq });
+      counter = await Counter.setCounter("bill", initSeq, "DRF");
     }
     res.status(200).json({ success: true, data: counter });
   } catch (error) {
@@ -26,17 +26,10 @@ export async function getCounter(req, res, next) {
 // POST /api/counters/next - Atomically generate the next bill number
 export async function getNextBillNo(req, res, next) {
   try {
-    // Get shop code for prefix
-    const shop = await ShopProfile.findOne().lean();
+    const shop = await ShopProfile.get();
     const prefix = req.body?.prefix || shop?.code || "DRF";
 
-    // Atomically increment counter
-    const counter = await Counter.findOneAndUpdate(
-      { name: "bill" },
-      { $inc: { seq: 1 } },
-      { returnDocument: "after", upsert: true }
-    );
-
+    const counter = await Counter.increment("bill", prefix);
     const billNo = `${prefix}-${String(counter.seq).padStart(5, "0")}`;
 
     res.status(200).json({

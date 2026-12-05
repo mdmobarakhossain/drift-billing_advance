@@ -48,8 +48,8 @@ export async function requireAuth(req, res, next) {
       });
     }
 
-    // 3. Verify user still exists in database and is active
-    const user = await User.findById(decoded.id).lean();
+    // 3. Verify user still exists in Google Sheets and is active
+    const user = await User.findById(decoded.id);
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -68,7 +68,7 @@ export async function requireAuth(req, res, next) {
 
     // 4. Attach verified user identity to request (never trust client-supplied identity)
     req.user = {
-      id: user._id.toString(),
+      id: String(user.id),
       username: user.username,
       role: user.role
     };

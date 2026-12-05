@@ -6,39 +6,88 @@
 <title>DRIFT – Shop Billing &amp; Cash Memo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Racing+Sans+One&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Source+Code+Pro:wght@400;500;600&family=Racing+Sans+One&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-<div class="nav-sensor" id="navSensor" aria-hidden="true"></div>
-<header class="app">
-  <div class="app-left">
-    <nav class="tabs" aria-label="Main Navigation">
-      <span class="ind" id="ind"></span>
-      <button data-tab="bill" class="on">New Bill</button>
-      <button data-tab="view">Saved Bills <em id="cnt">0</em></button>
-    </nav>
+<!-- Session Check Loader (Prevents login form flash while checking cookie) -->
+<div id="authLoader" class="auth-wrap">
+  <div class="auth-card" style="text-align:center;padding:36px 24px">
+    <div class="auth-header" style="margin-bottom:0">
+      <div class="auth-brand"><h1>DRIFT</h1></div>
+      <p class="auth-tagline" style="margin-top:10px">Checking session…</p>
+    </div>
   </div>
+</div>
 
-  <div class="app-center">
-    <button class="btn soft ico" id="tourBtn" title="Quick tour" aria-label="Quick tour">Help</button>
-    <button class="btn soft ico" id="soundBtn" title="Sound on/off" aria-label="Sound on/off">🔊</button>
-    <button class="btn soft ico" id="themeBtn" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
-    <button class="btn soft" id="shareBtn" title="Share bill on WhatsApp">Share</button>
-    <select class="bar-select" id="size" title="Print format size" aria-label="Print format size">
-      <option value="A4">A4</option><option value="A5">A5</option><option value="80mm">Thermal 80mm</option>
-    </select>
-  </div>
+<!-- Authentication Login Screen (Shown when unauthenticated) -->
+<div id="authScreen" class="auth-wrap" hidden>
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="auth-brand">
+        <h1>DRIFT</h1>
+      </div>
+      <p class="auth-tagline">Shop Billing &amp; POS System</p>
+    </div>
 
-  <div class="app-right">
-    <button class="btn soft" id="prodBtn" title="Products, prices &amp; inventory">📦 Products<em class="lowbadge" id="lowBadge" hidden></em></button>
-    <button class="btn soft" id="setBtn" title="Shop details &amp; branding">⚙ Shop</button>
-    <button class="btn soft" id="newBtn">New</button>
-    <button class="btn primary" id="saveBtn">Save</button>
-    <button class="btn dark" id="printBtn">Print / PDF</button>
+    <div id="authError" class="auth-error" hidden></div>
+
+    <form id="authForm" class="auth-form" autocomplete="on">
+      <div class="auth-field">
+        <label for="authUsername">User ID / Username</label>
+        <input type="text" id="authUsername" placeholder="Enter username" autocomplete="username" required autofocus>
+      </div>
+
+      <div class="auth-field">
+        <label for="authPassword">Password</label>
+        <div class="auth-pass-wrap">
+          <input type="password" id="authPassword" placeholder="Enter password" autocomplete="current-password" required>
+          <button type="button" class="auth-pass-toggle" id="authTogglePass" title="Show/hide password" aria-label="Toggle password visibility">👁️</button>
+        </div>
+      </div>
+
+      <button type="submit" id="authSubmit" class="btn primary auth-btn">
+        <span id="authBtnText">Sign In</span>
+      </button>
+    </form>
+
+    <p class="auth-footer">Protected system • Authorized personnel only</p>
   </div>
-</header>
+</div>
+
+<!-- Main Application Wrapper (Hidden until authenticated) -->
+<div id="appContainer" hidden>
+  <div class="nav-sensor" id="navSensor" aria-hidden="true"></div>
+  <header class="app">
+    <div class="app-left">
+      <nav class="tabs" aria-label="Main Navigation">
+        <span class="ind" id="ind"></span>
+        <button data-tab="bill" class="on">New Bill</button>
+        <button data-tab="view">Saved Bills <em id="cnt">0</em></button>
+      </nav>
+    </div>
+
+    <div class="app-center">
+      <button class="btn soft ico" id="tourBtn" title="Quick tour" aria-label="Quick tour">Help</button>
+      <button class="btn soft ico" id="soundBtn" title="Sound on/off" aria-label="Sound on/off">🔊</button>
+      <button class="btn soft ico" id="themeBtn" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
+      <button class="btn soft" id="shareBtn" title="Share bill on WhatsApp">Share</button>
+      <select class="bar-select" id="size" title="Print format size" aria-label="Print format size">
+        <option value="A4">A4</option><option value="A5">A5</option><option value="80mm">Thermal 80mm</option>
+      </select>
+    </div>
+
+    <div class="app-right">
+      <span class="user-badge" id="userBadge" title="Authenticated User" hidden>👤 <span id="userName">admin</span></span>
+      <button class="btn soft" id="prodBtn" title="Products, prices &amp; inventory">📦 Products<em class="lowbadge" id="lowBadge" hidden></em></button>
+      <button class="btn soft" id="setBtn" title="Shop details &amp; branding">⚙ Shop</button>
+      <button class="btn soft" id="newBtn">New</button>
+      <button class="btn primary" id="saveBtn">Save</button>
+      <button class="btn dark" id="printBtn">Print / PDF</button>
+      <button class="btn soft danger-hover" id="logoutBtn" title="Sign out of DRIFT Billing">Logout ↪</button>
+    </div>
+  </header>
 
 <main>
 <section id="tab-bill">
@@ -250,6 +299,7 @@
 </div>
 </section>
 </main>
+</div><!-- /appContainer -->
 
 <datalist id="prods"></datalist>
 

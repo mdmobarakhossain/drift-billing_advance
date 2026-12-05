@@ -3,14 +3,22 @@
   "version": "2.0.0",
   "description": "DRIFT Car Accessories Shop Billing and Cash Memo System",
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "start": "node backend/server.js",
-    "backend": "cd backend && npm start"
+    "backend": "cd backend && npm start",
+    "seed:admin": "node backend/scripts/createAdmin.js"
   },
   "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.9",
     "express": "^5.3.0",
-    "mongoose": "^9.11.4"
+    "express-rate-limit": "^8.7.2",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3"
   }
 }

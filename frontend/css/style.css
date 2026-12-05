@@ -2571,18 +2571,19 @@ dialog::backdrop {
   }
 
   .head2 {
-    padding: 10px 0 12px !important;
+    padding: 6px 0 8px !important;
     border-bottom: 1.5px solid #000 !important;
+    gap: 6px !important;
   }
 
   .brand2 .logo {
-    width: 48px;
-    height: 48px;
+    width: 44px;
+    height: 44px;
     border: 1.5px solid #000 !important;
   }
 
   .brand2 h2 {
-    font-size: 26px !important;
+    font-size: 24px !important;
     color: #000 !important;
   }
 
@@ -2590,9 +2591,11 @@ dialog::backdrop {
     border: 1px solid #ccc !important;
     background: #fff !important;
     box-shadow: none !important;
+    padding: 4px 8px !important;
   }
 
   .metastrip {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     border: 1px solid #000 !important;
     background: #fff !important;
   }
@@ -2603,8 +2606,9 @@ dialog::backdrop {
   }
 
   .cust {
-    margin: 10px 0 !important;
-    padding: 6px 0 !important;
+    grid-template-columns: 1.2fr 0.85fr 1.4fr 1fr !important;
+    margin: 6px 0 !important;
+    padding: 4px 0 !important;
     background: #fff !important;
     border: 0 !important;
     gap: 8px !important;
@@ -2674,16 +2678,17 @@ dialog::backdrop {
   }
 
   .bottom {
-    padding: 12px 0 !important;
+    padding: 8px 0 !important;
     display: grid !important;
     grid-template-columns: 1fr 1fr !important;
-    gap: 16px !important;
+    gap: 12px !important;
+    break-inside: avoid;
   }
 
   .card {
     border: 1px solid #ccc !important;
     box-shadow: none !important;
-    padding: 8px 10px !important;
+    padding: 6px 10px !important;
     break-inside: avoid;
   }
 
@@ -2708,12 +2713,15 @@ dialog::backdrop {
   }
 
   .notes {
-    padding: 6px 0 !important;
+    padding: 4px 0 !important;
     font-size: 10px !important;
+    line-height: 1.35 !important;
+    break-inside: avoid;
   }
 
   .sign {
-    padding: 14px 0 6px !important;
+    padding: 10px 0 4px !important;
+    break-inside: avoid;
   }
 
   .sign span {
@@ -2725,7 +2733,8 @@ dialog::backdrop {
     background: transparent !important;
     border-top: 1px solid #ccc !important;
     color: #000 !important;
-    padding: 6px 0 !important;
+    padding: 4px 0 !important;
+    break-inside: avoid;
   }
 
   * {
@@ -2762,4 +2771,915 @@ dialog::backdrop {
   .app {
     transition: none !important;
   }
+}
+
+/* ==========================================================================
+   12. Authentication / Login Screen (.auth-wrap)
+   ========================================================================== */
+.auth-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--bg);
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 36px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: authFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes authFadeIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.auth-header {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.auth-brand h1 {
+  font-family: var(--font-brand);
+  font-size: 32px;
+  letter-spacing: 1.5px;
+  color: var(--teal);
+  margin: 0;
+  line-height: 1;
+}
+
+.auth-tagline {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+  margin: 0;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.auth-field label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+
+.auth-field input {
+  width: 100%;
+  height: 42px;
+  padding: 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  transition: var(--transition);
+  box-sizing: border-box;
+}
+
+.auth-field input:focus {
+  outline: none;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(255, 77, 46, 0.15);
+}
+
+.auth-pass-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.auth-pass-wrap input {
+  padding-right: 44px;
+}
+
+.auth-pass-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 6px 8px;
+  font-size: 16px;
+  border-radius: 4px;
+  line-height: 1;
+  transition: color 0.15s ease;
+}
+
+.auth-pass-toggle:hover {
+  color: var(--ink);
+}
+
+.auth-btn {
+  width: 100%;
+  height: 42px;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--radius-sm);
+}
+
+.auth-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dark .auth-error {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
+}
+
+.auth-footer {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+}
+
+.user-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+
+.btn.danger-hover:hover {
+  background: var(--danger) !important;
+  color: #fff !important;
+  border-color: var(--danger) !important;
+}
+
+/* ==========================================================================
+   13. A4 1-Page / 2-Page Print Pagination Layout (Editorial Reference Theme)
+   ========================================================================== */
+#printPages {
+  display: none;
+}
+
+@media print {
+  body.has-print-pages {
+    background: #FAF8F5 !important;
+  }
+
+  body.has-print-pages #appContainer,
+  body.has-print-pages #paper {
+    display: none !important;
+  }
+
+  body.has-print-pages #printPages {
+    display: block !important;
+    width: 100%;
+    background: #FAF8F5;
+    color: #1A1C1A;
+  }
+}
+
+.print-measure-host,
+#printPages {
+  font-family: "Instrument Sans", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #1A1C1A;
+}
+
+.print-page {
+  width: 100%;
+  box-sizing: border-box;
+  background: #FAF8F5;
+  color: #1A1C1A;
+  border: 1px solid #C9C5BC;
+  border-radius: 4px;
+  padding: 16px 20px;
+}
+
+.print-page-1 {
+  page-break-after: always;
+  break-after: page;
+}
+
+/* Shared Typography Helpers */
+.pp-lbl {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #414844;
+  line-height: 1.3;
+}
+
+.pp-mono {
+  font-family: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.pp-gold {
+  color: #7A5910 !important;
+  font-weight: 600;
+}
+
+.pp-ok {
+  color: #012D1D !important;
+}
+
+.pp-err {
+  color: #BA1A1A !important;
+}
+
+/* Split Masthead Header */
+.pp-masthead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #C9C5BC;
+  margin-bottom: 10px;
+}
+
+.pp-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pp-logo {
+  width: 46px;
+  height: 46px;
+  border-radius: 4px;
+  background: #012D1D;
+  color: #FFFFFF;
+  border: 1.5px solid #B0893E;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.pp-logo img,
+.pp-logo svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pp-brand-txt h1 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.4px;
+  color: #012D1D;
+  margin: 0 0 2px;
+}
+
+.pp-tag {
+  font-size: 11px;
+  color: #414844;
+  margin: 0;
+}
+
+.pp-mast-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  text-align: right;
+}
+
+.pp-doc-type {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7A5910;
+}
+
+.pp-addr {
+  font-size: 11px;
+  color: #1A1C1A;
+  margin: 0;
+}
+
+.pp-contact-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  font-size: 10.5px;
+  color: #414844;
+}
+
+.pp-citem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pp-cico {
+  font-size: 10px;
+}
+
+/* 4-Column Document Meta Strip */
+.pp-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid #C9C5BC;
+  border-radius: 4px;
+  background: #FFFFFF;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.pp-mc {
+  padding: 6px 10px;
+  border-right: 1px solid #C9C5BC;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pp-mc:last-child {
+  border-right: 0;
+}
+
+.pp-mc .pp-mono {
+  font-size: 12px;
+  font-weight: 500;
+  color: #1A1C1A;
+}
+
+.pp-status-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pp-status-badge.is-saved {
+  background: #D8EFE2;
+  color: #012D1D;
+  border: 1px solid #012D1D;
+}
+
+.pp-status-badge.is-draft {
+  background: #F5E6C4;
+  color: #412D00;
+  border: 1px solid #7A5910;
+}
+
+/* Page 2 Repeated Header */
+.pp-p2-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px;
+  border: 1px solid #C9C5BC;
+  border-radius: 4px;
+  background: #FFFFFF;
+  margin-bottom: 10px;
+}
+
+.pp-p2-left {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.pp-p2-left strong {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 20px;
+  font-weight: 400;
+  color: #012D1D;
+}
+
+.pp-p2-left span {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: #7A5910;
+}
+
+.pp-p2-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 10.5px;
+  color: #414844;
+}
+
+.pp-pg-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #012D1D;
+  color: #FFFFFF;
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+/* 4-Column Customer & Vehicle Strip */
+.pp-cust {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr 1.35fr 1fr;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid #C9C5BC;
+  border-radius: 4px;
+  background: #FFFFFF;
+  margin-bottom: 10px;
+}
+
+.pp-cf {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pp-cval-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1A1C1A;
+}
+
+.pp-cval-addr {
+  font-size: 11px;
+  color: #1A1C1A;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.pp-cf .pp-mono {
+  font-size: 12px;
+  font-weight: 500;
+  color: #1A1C1A;
+}
+
+.pp-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pp-plate-ind {
+  background: #012D1D;
+  color: #FFFFFF;
+  font-family: "Source Code Pro", monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 2px 5px;
+  border-radius: 3px;
+}
+
+/* Itemized Ledger Table */
+.pp-items {
+  margin-bottom: 10px;
+}
+
+.pp-table-wrap {
+  border: 1px solid #C9C5BC;
+  border-radius: 4px;
+  background: #FFFFFF;
+  overflow: hidden;
+}
+
+table.pp-it {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+table.pp-it thead {
+  background: #F4F1EB;
+  border-bottom: 1px solid #C9C5BC;
+}
+
+table.pp-it thead th {
+  padding: 6px 10px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #414844;
+}
+
+table.pp-it tbody tr {
+  border-bottom: 1px solid #C9C5BC;
+  break-inside: avoid;
+}
+
+table.pp-it tbody tr:last-child {
+  border-bottom: 0;
+}
+
+table.pp-it tbody tr.pp-row-base {
+  background: #FFFFFF;
+}
+
+table.pp-it tbody tr.pp-row-alt {
+  background: #F4F1EB;
+}
+
+table.pp-it tbody td {
+  padding: 5.5px 10px;
+  vertical-align: top;
+  line-height: 1.32;
+}
+
+table.pp-it .pp-sl {
+  width: 34px;
+  font-family: "Source Code Pro", monospace;
+  font-size: 10.5px;
+  color: #414844;
+}
+
+table.pp-it .pp-name {
+  font-size: 12px;
+  color: #1A1C1A;
+  white-space: normal;
+  word-break: break-word;
+}
+
+table.pp-it .pp-qty {
+  width: 56px;
+  text-align: right;
+  font-family: "Source Code Pro", monospace;
+  font-size: 11.5px;
+  color: #1A1C1A;
+}
+
+table.pp-it .pp-rate {
+  width: 82px;
+  text-align: right;
+  font-family: "Source Code Pro", monospace;
+  font-size: 11.5px;
+  color: #414844;
+}
+
+table.pp-it .pp-amt {
+  width: 92px;
+  text-align: right;
+  font-family: "Source Code Pro", monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #012D1D;
+}
+
+.pp-itemsum {
+  text-align: right;
+  font-size: 11px;
+  color: #414844;
+  padding: 4px 2px 0;
+}
+
+.pp-cont-note {
+  text-align: right;
+  font-size: 10px;
+  font-style: italic;
+  color: #414844;
+  padding-top: 4px;
+}
+
+/* Lower 2-Column Split: Payment Settlement & Bill Summary */
+.pp-bottom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: stretch;
+  margin-bottom: 10px;
+  break-inside: avoid;
+}
+
+.pp-card {
+  border: 1px solid #C9C5BC;
+  border-radius: 4px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  break-inside: avoid;
+}
+
+.pp-card-filled {
+  background: #F4F1EB;
+}
+
+.pp-card-outlined {
+  background: #FFFFFF;
+}
+
+.pp-card-head {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #414844;
+  border-bottom: 1px solid #C9C5BC;
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+}
+
+.pp-kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pp-kv {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #414844;
+}
+
+.pp-kv b {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1A1C1A;
+}
+
+.pp-hist {
+  padding-top: 6px;
+  border-top: 1px solid #C9C5BC;
+  font-size: 10px;
+  line-height: 1.35;
+  color: #414844;
+}
+
+.pp-hist .ph-t {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #414844;
+  margin-bottom: 2px;
+}
+
+.pp-qr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid #C9C5BC;
+}
+
+.pp-qr-info small {
+  display: block;
+  font-size: 9px;
+  color: #414844;
+}
+
+.pp-qr-info b {
+  font-size: 11px;
+  color: #012D1D;
+}
+
+.pp-grand {
+  background: #012D1D;
+  color: #FFFFFF;
+  border-radius: 4px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pp-grand span {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+}
+
+.pp-grand b {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 22px;
+  font-weight: 400;
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Footer: Notes & Terms + Authorized Signature */
+.pp-footer {
+  border-top: 1px solid #C9C5BC;
+  padding-top: 10px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  break-inside: avoid;
+}
+
+.pp-notes ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10.5px;
+  color: #414844;
+}
+
+.pp-sign {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  padding-top: 16px;
+  flex-shrink: 0;
+}
+
+.pp-sign-line {
+  width: 150px;
+  border-bottom: 1px solid #717973;
+}
+
+/* Compact Density Tier (auto-applied when 1-page or 2-page needs tighter spacing) */
+.print-page.print-compact {
+  padding: 12px 16px;
+}
+.print-page.print-compact .pp-masthead {
+  padding-bottom: 7px;
+  margin-bottom: 7px;
+}
+.print-page.print-compact .pp-logo {
+  width: 38px;
+  height: 38px;
+}
+.print-page.print-compact .pp-brand-txt h1 {
+  font-size: 28px;
+}
+.print-page.print-compact .pp-meta,
+.print-page.print-compact .pp-cust,
+.print-page.print-compact .pp-items,
+.print-page.print-compact .pp-bottom {
+  margin-bottom: 7px;
+}
+.print-page.print-compact .pp-mc {
+  padding: 4px 8px;
+}
+.print-page.print-compact .pp-cust {
+  padding: 5px 8px;
+}
+.print-page.print-compact table.pp-it thead th {
+  padding: 4.5px 8px;
+}
+.print-page.print-compact table.pp-it tbody td {
+  padding: 3.5px 8px;
+  line-height: 1.24;
+}
+.print-page.print-compact table.pp-it .pp-name,
+.print-page.print-compact table.pp-it .pp-qty,
+.print-page.print-compact table.pp-it .pp-rate,
+.print-page.print-compact table.pp-it .pp-amt {
+  font-size: 10.5px;
+}
+.print-page.print-compact .pp-card {
+  padding: 7px 10px;
+  gap: 5px;
+}
+.print-page.print-compact .pp-grand {
+  padding: 6px 10px;
+}
+.print-page.print-compact .pp-grand b {
+  font-size: 19px;
+}
+.print-page.print-compact .pp-footer {
+  padding-top: 7px;
+}
+.print-page.print-compact .pp-notes ul {
+  font-size: 9.5px;
+  gap: 1px;
+}
+
+/* Ultra-Compact Density Tier (for heavy text wrapping / high row counts) */
+.print-page.print-ultra {
+  padding: 9px 14px;
+}
+.print-page.print-ultra .pp-masthead {
+  padding-bottom: 5px;
+  margin-bottom: 5px;
+}
+.print-page.print-ultra .pp-logo {
+  width: 32px;
+  height: 32px;
+}
+.print-page.print-ultra .pp-brand-txt h1 {
+  font-size: 24px;
+}
+.print-page.print-ultra .pp-meta,
+.print-page.print-ultra .pp-cust,
+.print-page.print-ultra .pp-items,
+.print-page.print-ultra .pp-bottom {
+  margin-bottom: 5px;
+}
+.print-page.print-ultra .pp-mc {
+  padding: 3px 7px;
+}
+.print-page.print-ultra .pp-cust {
+  padding: 4px 7px;
+}
+.print-page.print-ultra table.pp-it thead th {
+  padding: 3.5px 6px;
+  font-size: 8.5px;
+}
+.print-page.print-ultra table.pp-it tbody td {
+  padding: 2.2px 6px;
+  line-height: 1.16;
+}
+.print-page.print-ultra table.pp-it .pp-sl,
+.print-page.print-ultra table.pp-it .pp-name,
+.print-page.print-ultra table.pp-it .pp-qty,
+.print-page.print-ultra table.pp-it .pp-rate,
+.print-page.print-ultra table.pp-it .pp-amt {
+  font-size: 9.5px;
+}
+.print-page.print-ultra .pp-card {
+  padding: 5px 8px;
+  gap: 4px;
+}
+.print-page.print-ultra .pp-kv {
+  font-size: 9.5px;
+}
+.print-page.print-ultra .pp-hist {
+  font-size: 8.5px;
+  padding-top: 4px;
+}
+.print-page.print-ultra .pp-grand {
+  padding: 4px 8px;
+}
+.print-page.print-ultra .pp-grand b {
+  font-size: 16px;
+}
+.print-page.print-ultra .pp-footer {
+  padding-top: 5px;
+}
+.print-page.print-ultra .pp-notes ul {
+  font-size: 8.5px;
+  gap: 1px;
+}
+.print-page.print-ultra .pp-sign {
+  padding-top: 10px;
 }

@@ -7,7 +7,7 @@ import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 
-import connectDB from "./config/database.js";
+import { initSheets } from "./config/sheetsDB.js";
 import authRouter from "./routes/authRoutes.js";
 import billsRouter from "./routes/bills.js";
 import productsRouter from "./routes/products.js";
@@ -27,8 +27,9 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const frontendPath = path.resolve(__dirname, "..", "frontend");
 
-// Connect to MongoDB Atlas
-await connectDB();
+// Trust Render / reverse-proxy headers (X-Forwarded-For, X-Forwarded-Proto)
+// Required for express-rate-limit and secure HttpOnly cookies in production
+app.set("trust proxy", 1);
 
 // Security Headers (disabled strict CSP to allow Google Fonts, QR Code, and HTML2Canvas CDN libraries)
 app.use(helmet({ contentSecurityPolicy: false }));
@@ -81,8 +82,33 @@ app.use((req, res, next) => {
 app.use(errorHandler);
 
 // Start Server
-app.listen(PORT, () => {
-  console.log(`🚀 DRIFT Billing server running at: http://localhost:${PORT}`);
-});
+async function startServer() {
+  const requiredEnv = ["GOOGLE_SHEETS_WEBAPP_URL", "GOOGLE_SHEETS_SECRET", "JWT_SECRET"];
+  const missingEnv = requiredEnv.filter(k => !process.env[k]);
+  if (missingEnv.length) {
+    console.error(`❌ Missing required environment variables: ${missingEnv.join(", ")}`);
+    process.exit(1);
+  }
+
+  try {
+    await initSheets();
+  } catch (err) {
+    console.warn("⚠️ Initial Google Sheets check failed (will retry on requests):", err.message);
+  }
+
+  const server = app.listen(PORT, "0.0.0.0", () => {
+    console.log(`🚀 DRIFT Billing server running at: http://localhost:${PORT}`);
+  });
+  server.on("error", err => {
+    if (err.code === "EADDRINUSE") {
+      console.error(`❌ Port ${PORT} is already in use. Close the existing server or change PORT in backend/.env.`);
+    } else {
+      console.error("❌ Server error:", err);
+    }
+    process.exit(1);
+  });
+}
+
+startServer();
 
 export default app;

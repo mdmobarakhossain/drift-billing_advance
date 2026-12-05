@@ -1,5 +1,8 @@
 // script.js - Application coordinator and entry point (ES Module)
 
+import { auth } from "./auth.js";
+import { preparePrintPages, cleanupPrintPages } from "./print.js";
+
 import {
   $,
   esc,
@@ -1289,8 +1292,10 @@ let wasDark = false;
 window.addEventListener("beforeprint", () => {
   wasDark = document.documentElement.classList.contains("dark");
   document.documentElement.classList.remove("dark");
+  preparePrintPages();
 });
 window.addEventListener("afterprint", () => {
+  cleanupPrintPages();
   if (wasDark) document.documentElement.classList.add("dark");
 });
 
@@ -1581,9 +1586,60 @@ document.addEventListener("pointerout", e => {
 });
 
 // ==========================================
-// Initial Boot Sequence
+// Authentication & Application Gatekeeper
 // ==========================================
-async function boot() {
+let appInitialized = false;
+
+function showLoginScreen(errorMessage = "") {
+  const authLoader = $("authLoader");
+  const authScreen = $("authScreen");
+  const appContainer = $("appContainer");
+  const userBadge = $("userBadge");
+  const authErr = $("authError");
+  const authPass = $("authPassword");
+  const authUser = $("authUsername");
+
+  if (authLoader) authLoader.hidden = true;
+  if (authScreen) authScreen.hidden = false;
+  if (appContainer) appContainer.hidden = true;
+  if (userBadge) userBadge.hidden = true;
+
+  if (authErr) {
+    if (errorMessage) {
+      authErr.textContent = errorMessage;
+      authErr.hidden = false;
+    } else {
+      authErr.hidden = true;
+      authErr.textContent = "";
+    }
+  }
+
+  if (authPass) authPass.value = "";
+  if (authUser) authUser.focus();
+}
+
+function showAppWorkspace(user) {
+  const authLoader = $("authLoader");
+  const authScreen = $("authScreen");
+  const appContainer = $("appContainer");
+  const userBadge = $("userBadge");
+  const userName = $("userName");
+
+  if (authLoader) authLoader.hidden = true;
+  if (authScreen) authScreen.hidden = true;
+  if (appContainer) appContainer.hidden = false;
+  if (userBadge) {
+    userBadge.hidden = false;
+    if (userName && user?.username) {
+      userName.textContent = user.username + (user.role ? ` (${user.role})` : "");
+    }
+  }
+}
+
+async function initializeBillingApp() {
+  if (appInitialized) return;
+  appInitialized = true;
+
   await state.init();
   state.setDarkMode(state.darkMode);
   state.setSound(state.soundOn);
@@ -1602,6 +1658,109 @@ async function boot() {
 
   if (!state.toured) {
     setTimeout(() => tourStart(tab => setTab(tab)), 900);
+  }
+}
+
+function setupAuthUI() {
+  const authForm = $("authForm");
+  const authUser = $("authUsername");
+  const authPass = $("authPassword");
+  const authToggle = $("authTogglePass");
+  const authErr = $("authError");
+  const authSubmit = $("authSubmit");
+  const authBtnText = $("authBtnText");
+  const logoutBtn = $("logoutBtn");
+
+  if (authToggle && authPass) {
+    authToggle.onclick = () => {
+      const isPass = authPass.type === "password";
+      authPass.type = isPass ? "text" : "password";
+      authToggle.textContent = isPass ? "🙈" : "👁️";
+    };
+  }
+
+  if (authForm) {
+    authForm.onsubmit = async e => {
+      e.preventDefault();
+      if (authErr) {
+        authErr.hidden = true;
+        authErr.textContent = "";
+      }
+
+      const username = authUser?.value.trim() || "";
+      const password = authPass?.value || "";
+
+      if (!username || !password) {
+        if (authErr) {
+          authErr.textContent = "Please enter both username and password.";
+          authErr.hidden = false;
+        }
+        return;
+      }
+
+      if (authSubmit) authSubmit.disabled = true;
+      if (authBtnText) authBtnText.textContent = "Signing In...";
+
+      try {
+        const user = await auth.login(username, password);
+        if (authPass) authPass.value = "";
+        showAppWorkspace(user);
+        await initializeBillingApp();
+        toast("Welcome, " + user.username + "!");
+      } catch (err) {
+        if (authErr) {
+          authErr.textContent = err.message || "Invalid username or password.";
+          authErr.hidden = false;
+        }
+        if (authPass) {
+          authPass.value = "";
+          authPass.focus();
+        }
+      } finally {
+        if (authSubmit) authSubmit.disabled = false;
+        if (authBtnText) authBtnText.textContent = "Sign In";
+      }
+    };
+  }
+
+  if (logoutBtn) {
+    logoutBtn.onclick = async () => {
+      try {
+        await auth.logout();
+      } catch (err) {
+        console.error("Logout error:", err);
+      } finally {
+        appInitialized = false;
+        showLoginScreen();
+        toast("Signed out successfully");
+      }
+    };
+  }
+
+  window.addEventListener("drift:unauthorized", () => {
+    appInitialized = false;
+    showLoginScreen("Your session has expired. Please sign in again.");
+    toast("Session expired. Please sign in.");
+  });
+}
+
+// ==========================================
+// Initial Boot Sequence
+// ==========================================
+async function boot() {
+  setupAuthUI();
+
+  // Validate authentication status before fetching any billing or product data
+  try {
+    const user = await auth.checkAuth();
+    if (user) {
+      showAppWorkspace(user);
+      await initializeBillingApp();
+    } else {
+      showLoginScreen();
+    }
+  } catch (err) {
+    showLoginScreen();
   }
 }
 
