@@ -49,9 +49,12 @@ export const ICON = {
   mail: `<span class="ic i-mail"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5.500" width="18" height="13" rx="2"/><path d="M3.500 7l8.500 6.500L20.500 7"/></svg></span>`
 };
 
+export const DEFAULT_LOGO_URL = "assets/drift-logo.jpg";
+
 export function setLogo(el, src) {
   if (!el) return;
-  el.innerHTML = src ? `<img alt="" src="${src}">` : CAR_SVG;
+  const imgSrc = src || DEFAULT_LOGO_URL;
+  el.innerHTML = `<img alt="DRIFT Logo" src="${imgSrc}">`;
 }
 
 // Brand color theming
