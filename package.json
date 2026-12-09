@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node backend/server.js",
     "backend": "cd backend && npm start",
-    "seed:admin": "node backend/scripts/createAdmin.js"
+    "seed:admin": "node backend/scripts/createAdmin.js",
+    "migrate:sheets": "node backend/scripts/migrateSheets.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

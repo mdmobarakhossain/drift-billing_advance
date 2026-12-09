@@ -3683,3 +3683,1007 @@ table.pp-it .pp-amt {
 .print-page.print-ultra .pp-sign {
   padding-top: 10px;
 }
+
+/* ==========================================================================
+   14. Dual-Mode GST Workspace & GST Settings Dialog Styles
+   ========================================================================== */
+.gst-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.gst-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.gst-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--mint);
+  color: var(--teal);
+  border: 1px solid rgba(255, 77, 46, 0.25);
+  margin-bottom: 8px;
+}
+
+.gst-hero h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  color: var(--ink);
+}
+
+.gst-sub {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink2);
+  max-width: 640px;
+  line-height: 1.5;
+}
+
+.gst-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gst-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.gst-stat-card {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gst-stat-card small {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.gst-stat-card b {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.gst-roadmap-note {
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px dashed var(--line);
+  font-size: 13px;
+  color: var(--ink2);
+  line-height: 1.5;
+}
+
+dialog.dlg-wide {
+  max-width: 780px;
+  width: min(95vw, 780px);
+}
+
+.dlg-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 20px 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-subtle);
+  overflow-x: auto;
+}
+
+.dlg-tabs button {
+  border: 0;
+  background: transparent;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dlg-tabs button.on {
+  color: var(--teal);
+  border-bottom-color: var(--teal);
+}
+
+.gst-toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-subtle);
+}
+
+.gst-switch {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+
+.gst-switch input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--teal);
+}
+
+.gst-preview-chip {
+  font-size: 12px;
+  color: var(--ink2);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.gst-admin-note {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: var(--amber-d);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.gst-rate-banner {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(14, 165, 233, 0.08);
+  border: 1px solid rgba(14, 165, 233, 0.25);
+  color: var(--ink2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.gst-rate-form {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-subtle);
+}
+
+.gst-rate-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+}
+
+.gst-rate-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.gst-rate-hint {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.gst-rate-table-wrap {
+  max-height: 260px;
+  overflow: auto;
+}
+
+.gst-rate-table th,
+.gst-rate-table td {
+  font-size: 12px;
+  padding: 7px 8px;
+}
+
+.gst-def-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--mint);
+  color: var(--teal);
+}
+
+.gst-status-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.gst-status-pill.on {
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--green-d);
+}
+
+.gst-status-pill.off {
+  background: rgba(100, 116, 139, 0.14);
+  color: var(--muted);
+}
+
+.gst-rate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* ==========================================================================
+   15. Phase 2 Product GST Setup, Filter & Bulk Configuration Styles
+   ========================================================================== */
+.p-gst-box {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.p-gst-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.p-gst-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.p-gst-preview {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  font-size: 12px;
+  color: var(--ink2);
+}
+
+.p-filter-bar {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 8px;
+  padding: 10px 20px 0;
+}
+
+.p-filter-bar input,
+.p-filter-bar select {
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+.p-bulk-bar {
+  margin: 10px 20px 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 77, 46, 0.35);
+  background: var(--mint);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.p-bulk-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.p-bulk-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.p-bulk-controls select,
+.p-bulk-controls input {
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.p-bulk-controls input {
+  width: 95px;
+}
+
+.p-bulk-preview {
+  font-size: 12px;
+  color: var(--ink2);
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+@media (max-width: 640px) {
+  .p-filter-bar {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   16. Phase 3 Standalone GST Calculator Styles
+   ========================================================================== */
+.gst-calc-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gst-calc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gst-calc-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.gst-calc-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.gc-seg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gc-seg label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.gc-seg select,
+.gc-inline input,
+.gc-inline select,
+.gc-table input,
+.gc-table select {
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.gc-inline {
+  display: flex;
+  gap: 4px;
+}
+
+.gc-inline input {
+  width: 82px;
+}
+
+.gc-table td,
+.gc-table th {
+  padding: 6px 8px;
+}
+
+.gc-table input,
+.gc-table select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.gst-calc-results {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 14px;
+}
+
+.gst-calc-card {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gst-calc-card h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+
+.gc-kv {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--ink2);
+}
+
+.gc-kv b {
+  color: var(--ink);
+}
+
+.gc-grand {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
+
+.gc-grand b {
+  font-size: 18px;
+  color: #fff;
+}
+
+.gc-words {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--muted);
+  text-align: right;
+}
+
+@media (max-width: 860px) {
+  .gst-calc-results {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   17. Phase 4 Customers, Suppliers & Purchases UI Styles
+   ========================================================================== */
+.party-form-card {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  margin-bottom: 12px;
+}
+
+.party-form-card h3 {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+  color: var(--ink);
+}
+
+.party-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.party-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+
+.party-grid label.full {
+  grid-column: 1 / -1;
+}
+
+.party-grid input,
+.party-grid select {
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.party-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.party-toolbar {
+  margin-bottom: 10px;
+}
+
+.party-toolbar input {
+  width: 100%;
+  max-width: 420px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.party-history-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surface-subtle);
+}
+
+/* ==========================================================================
+   18. Phase 5 GST Invoice Form Styles
+   ========================================================================== */
+.gi-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gi-top-grid {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 12px;
+}
+
+.gi-seller-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.gi-table th,
+.gi-table td {
+  font-size: 12px;
+  padding: 5px 6px;
+}
+
+@media (max-width: 900px) {
+  .gi-top-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   19. Phase 6 Professional GST Tax Invoice Print & PDF Styles
+   ========================================================================== */
+#gstPrintPages {
+  display: none;
+}
+
+@media print {
+  body.has-gst-print #appContainer,
+  body.has-gst-print #paper,
+  body.has-gst-print #printPages,
+  body.has-gst-print dialog {
+    display: none !important;
+  }
+
+  body.has-gst-print #gstPrintPages {
+    display: block !important;
+    width: 100%;
+    background: #fff;
+    color: #0f172a;
+  }
+}
+
+.gp-measure-host,
+#gstPrintPages,
+#gstPrevContent {
+  font-family: "Instrument Sans", "Plus Jakarta Sans", -apple-system, sans-serif;
+  color: #0f172a;
+}
+
+.gst-print-page {
+  width: 100%;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 12px 14px;
+}
+
+.gst-page-break {
+  page-break-after: always;
+  break-after: page;
+}
+
+.gp-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1.5px solid #0f172a;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+}
+
+.gp-head-left {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  max-width: 58%;
+}
+
+.gp-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.gp-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gp-seller-name {
+  font-size: 16px;
+  font-weight: 800;
+  color: #012d1d;
+}
+
+.gp-trade,
+.gp-addr,
+.gp-seller-meta {
+  font-size: 9.5px;
+  color: #334155;
+  line-height: 1.35;
+}
+
+.gp-seller-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.gp-head-right {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.gp-doc-title {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #012d1d;
+}
+
+.gp-draft-badge {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+  padding: 1px 8px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.gp-cancel-badge {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #ef4444;
+  padding: 1px 8px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.gp-inv-meta {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 2px 12px;
+  font-size: 9.5px;
+  text-align: right;
+}
+
+.gp-inv-meta span {
+  color: #64748b;
+  margin-right: 4px;
+}
+
+.gp-cont-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid #0f172a;
+  background: #f8fafc;
+  font-size: 10.5px;
+  margin-bottom: 6px;
+}
+
+.gp-cont-meta {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.gp-pg-badge {
+  background: #012d1d;
+  color: #fff;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.gp-parties {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.gp-party-box {
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 6px 8px;
+  background: #f8fafc;
+}
+
+.gp-box-lbl {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #475569;
+  margin-bottom: 2px;
+}
+
+.gp-party-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.gp-party-line,
+.gp-party-meta {
+  font-size: 9.5px;
+  color: #334155;
+  line-height: 1.35;
+}
+
+.gp-party-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+table.gp-it,
+table.gp-rate-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9px;
+  margin-bottom: 8px;
+}
+
+table.gp-it th,
+table.gp-rate-tbl th {
+  background: #012d1d;
+  color: #fff;
+  padding: 4px 4px;
+  text-align: left;
+  font-weight: 700;
+}
+
+table.gp-it td,
+table.gp-rate-tbl td {
+  padding: 3.5px 4px;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: top;
+}
+
+table.gp-it tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+
+table.gp-it td.gp-desc {
+  white-space: normal;
+  word-break: break-word;
+}
+
+table.gp-it .r,
+table.gp-rate-tbl .r {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+table.gp-it .c,
+table.gp-rate-tbl .c {
+  text-align: center;
+}
+
+.gp-bottom {
+  display: grid;
+  grid-template-columns: 1.2fr 0.9fr;
+  gap: 10px;
+  margin-bottom: 8px;
+  break-inside: avoid;
+}
+
+.gp-subhead {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #012d1d;
+  border-bottom: 1px solid #cbd5e1;
+  padding-bottom: 2px;
+  margin-bottom: 4px;
+}
+
+.gp-pay-box,
+.gp-bot-right {
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 6px 8px;
+}
+
+.gp-pay-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9.5px;
+  margin-bottom: 3px;
+}
+
+.gp-pay-hist {
+  font-size: 8.5px;
+  color: #475569;
+  margin-bottom: 4px;
+}
+
+.gp-qr-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px dashed #cbd5e1;
+  padding-top: 4px;
+}
+
+.gp-qr-txt b {
+  display: block;
+  font-size: 9px;
+  color: #012d1d;
+}
+
+.gp-qr-txt small {
+  font-size: 8px;
+  color: #475569;
+  line-height: 1.25;
+}
+
+.gp-sum-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9.5px;
+  padding: 1.5px 0;
+}
+
+.gp-grand {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #012d1d;
+  color: #fff;
+  padding: 5px 8px;
+  border-radius: 4px;
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.gp-grand b {
+  font-size: 13px;
+  color: #fff;
+}
+
+.gp-words {
+  font-size: 9px;
+  color: #334155;
+  margin-top: 4px;
+  line-height: 1.3;
+}
+
+.gp-footer {
+  border-top: 1px solid #cbd5e1;
+  padding-top: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  break-inside: avoid;
+}
+
+.gp-decl {
+  font-size: 8.5px;
+  color: #475569;
+  line-height: 1.35;
+  max-width: 65%;
+}
+
+.gp-sign {
+  text-align: right;
+  font-size: 9px;
+}
+
+.gp-sign-for {
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 18px;
+}
+
+.gp-sign-line {
+  border-top: 1px solid #0f172a;
+  padding-top: 2px;
+  min-width: 130px;
+  text-align: center;
+}

@@ -519,34 +519,147 @@ export function qrUpdate(calcResult, shop) {
 export const prodDlg = mk(
   "dialog",
   "prodDlg",
-  `<div class="dh">📦 Products &amp; stock</div>
+  `<div class="dh">📦 Products, Stock &amp; GST Setup</div>
   <div class="db">
-    <label class="full">Product name<input id="pName"></label>
-    <label>Selling price ₹<input id="pPrice" inputmode="decimal"></label>
-    <label>Cost price ₹ (private)<input id="pCost" inputmode="decimal"></label>
+    <label class="full">Product name<input id="pName" placeholder="e.g., Car Seat Cover"></label>
+    <label>Regular selling price ₹<input id="pPrice" inputmode="decimal" placeholder="0"></label>
+    <label>Purchase / cost price ₹<input id="pCost" inputmode="decimal" placeholder="0"></label>
     <label>Stock qty (blank = don't track)<input id="pStock" inputmode="decimal"></label>
     <label>Low-stock alert at<input id="pMin" inputmode="decimal" placeholder="3"></label>
+    <label>SKU (optional)<input id="pSku" placeholder="e.g., DRF-SC01" style="text-transform:uppercase"></label>
+    <label>Unit of measurement
+      <select id="pUnit">
+        <option value="PCS">PCS (Pieces)</option>
+        <option value="NOS">NOS (Numbers)</option>
+        <option value="SET">SET</option>
+        <option value="PAIR">PAIR</option>
+        <option value="BOX">BOX</option>
+        <option value="KG">KG</option>
+        <option value="LTR">LTR</option>
+        <option value="MTR">MTR</option>
+      </select>
+    </label>
+
+    <div class="full p-gst-box">
+      <div class="p-gst-head">
+        <b>GST Configuration (Optional for Regular, Required for GST Billing)</b>
+        <span class="gst-status-pill off" id="pGstStatusBadge">Needs GST Setup</span>
+      </div>
+      <div class="p-gst-grid">
+        <label>HSN / SAC code<input id="pHsn" maxlength="8" inputmode="numeric" placeholder="4, 6, or 8 digits"></label>
+        <label>GST rate preset
+          <select id="pGstRateId"><option value="">— Not configured —</option></select>
+        </label>
+        <label>Tax category
+          <select id="pTaxCat">
+            <option value="">— Not configured —</option>
+            <option value="Taxable">Taxable</option>
+            <option value="Exempt">Exempt</option>
+            <option value="Nil">Nil</option>
+            <option value="Zero">Zero</option>
+            <option value="Non-GST">Non-GST</option>
+          </select>
+        </label>
+        <label>GST price type
+          <select id="pGstPriceType">
+            <option value="">— Not set —</option>
+            <option value="exclusive">Exclusive of GST</option>
+            <option value="inclusive">Inclusive of GST</option>
+          </select>
+        </label>
+        <label>GST selling price override ₹ (opt)<input id="pGstPriceOverride" inputmode="decimal" placeholder="Blank = reuse regular price"></label>
+      </div>
+      <div class="p-gst-preview" id="pGstPreview" hidden></div>
+    </div>
   </div>
-  <div class="df" style="justify-content:space-between"><button class="btn soft" id="pClear" type="button">Clear</button><button class="btn" id="pAdd" type="button">Add product</button></div>
+  <div class="df" style="justify-content:space-between"><button class="btn soft" id="pClear" type="button">Clear</button><button class="btn primary" id="pAdd" type="button">Add product</button></div>
+
+  <div class="p-filter-bar">
+    <input type="search" id="pSearch" placeholder="Search name, SKU, or HSN…">
+    <select id="pFilterRate"><option value="">All GST rates</option></select>
+    <select id="pFilterStatus">
+      <option value="all">All status</option>
+      <option value="configured">GST Configured</option>
+      <option value="unconfigured">Needs GST Setup</option>
+    </select>
+  </div>
+
+  <div class="p-bulk-bar" id="pBulkBar" hidden>
+    <div class="p-bulk-top">
+      <b id="pBulkCount">0 selected</b>
+      <div class="p-bulk-controls">
+        <select id="pBulkRateId"><option value="">Select GST rate…</option></select>
+        <select id="pBulkPriceType">
+          <option value="exclusive">Exclusive</option>
+          <option value="inclusive">Inclusive</option>
+        </select>
+        <input id="pBulkHsn" maxlength="8" inputmode="numeric" placeholder="HSN (opt)">
+        <button type="button" class="btn soft small" id="pBulkPreviewBtn">Preview</button>
+        <button type="button" class="btn primary small" id="pBulkApplyBtn">Apply to Selected</button>
+      </div>
+    </div>
+    <div class="p-bulk-preview" id="pBulkPreviewBox" hidden></div>
+  </div>
+
   <div class="plist" id="pList"></div>
   <div class="df"><button class="btn soft" id="pClose" type="button">Close</button></div>`
 );
+prodDlg.classList.add("dlg-wide");
 
-export function renderProducts(products) {
-  $("pList").innerHTML = products.length
-    ? `<table><thead><tr><th>Product</th><th class="r">Price</th><th class="r">Cost</th><th class="r">Stock</th><th></th></tr></thead><tbody>${products
-        .map(
-          p =>
-            `<tr><td>${esc(p.name)}</td><td class="r">${rupee0(p.price)}</td><td class="r">${
-              p.cost ? rupee0(p.cost) : "—"
-            }</td><td class="r">${
-              p.stock == null ? "—" : `<span class="sb${lowAt(p) ? " low" : ""}">${p.stock}</span>`
-            }</td><td class="r"><button class="btn small soft" data-pe="${p.id}" type="button">Edit</button> <button class="btn small danger" data-pd="${
-              p.id
-            }" type="button">×</button></td></tr>`
-        )
+export function renderProducts(products, opts = {}) {
+  const search = String(opts.search ?? $("pSearch")?.value ?? "").trim().toLowerCase();
+  const rateFilter = String(opts.rateFilter ?? $("pFilterRate")?.value ?? "");
+  const statusFilter = String(opts.statusFilter ?? $("pFilterStatus")?.value ?? "all");
+  const selectedIds = opts.selectedIds || new Set();
+
+  const filtered = (products || []).filter(p => {
+    if (search) {
+      const matchName = (p.name || "").toLowerCase().includes(search);
+      const matchSku = (p.sku || "").toLowerCase().includes(search);
+      const matchHsn = (p.hsnCode || "").toLowerCase().includes(search);
+      if (!matchName && !matchSku && !matchHsn) return false;
+    }
+    if (rateFilter !== "") {
+      if (!p.gstConfigured || String(p.gstRate) !== rateFilter) return false;
+    }
+    if (statusFilter === "configured" && !p.gstConfigured) return false;
+    if (statusFilter === "unconfigured" && p.gstConfigured) return false;
+    return true;
+  });
+
+  $("pList").innerHTML = filtered.length
+    ? `<table><thead><tr>
+        <th style="width:28px"><input type="checkbox" id="pSelectAll" title="Select all visible"></th>
+        <th>Product / SKU / HSN</th>
+        <th class="r">Price</th>
+        <th class="r">Cost</th>
+        <th class="r">Stock</th>
+        <th>GST Status</th>
+        <th></th>
+      </tr></thead><tbody>${filtered
+        .map(p => {
+          const checked = selectedIds.has(p.id) ? "checked" : "";
+          const metaParts = [p.unit || "PCS"];
+          if (p.sku) metaParts.push(`SKU: ${esc(p.sku)}`);
+          if (p.hsnCode) metaParts.push(`HSN: ${esc(p.hsnCode)}`);
+          const gstLabel = p.gstConfigured
+            ? `<span class="gst-status-pill on">${p.gstRate}% ${p.gstPriceType === "inclusive" ? "Incl." : "Excl."}</span>`
+            : `<span class="gst-status-pill off">Needs GST Setup</span>`;
+          return `<tr>
+            <td><input type="checkbox" class="p-chk" data-pid="${esc(p.id)}" ${checked}></td>
+            <td>
+              <b>${esc(p.name)}</b>
+              <div style="font-size:11px;color:var(--muted)">${metaParts.join(" • ")}</div>
+            </td>
+            <td class="r">${rupee0(p.price)}</td>
+            <td class="r">${p.cost ? rupee0(p.cost) : "—"}</td>
+            <td class="r">${p.stock == null ? "—" : `<span class="sb${lowAt(p) ? " low" : ""}">${p.stock}</span>`}</td>
+            <td>${gstLabel}</td>
+            <td class="r"><button class="btn small soft" data-pe="${esc(p.id)}" type="button">Edit</button> <button class="btn small danger" data-pd="${esc(p.id)}" type="button">×</button></td>
+          </tr>`;
+        })
         .join("")}</tbody></table>`
-    : `<div class="dmuted">No products yet. Add your first one above.</div>`;
+    : `<div class="dmuted">${products.length ? "No products match the current filter." : "No products yet. Add your first one above."}</div>`;
   const n = products.filter(lowAt).length;
   const bd = $("lowBadge");
   bd.hidden = !n;

@@ -10,9 +10,27 @@ import {
   apiCreateProduct,
   apiUpdateProduct,
   apiDeleteProduct,
+  apiBulkUpdateProductsGst,
   apiUpdateShopProfile,
   apiGetCounter,
-  apiUpdateSetting
+  apiUpdateSetting,
+  apiUpdateGstSettings,
+  apiCreateGstRate,
+  apiUpdateGstRate,
+  apiToggleGstRateStatus,
+  apiCreateCustomer,
+  apiUpdateCustomer,
+  apiToggleCustomerStatus,
+  apiCreateSupplier,
+  apiUpdateSupplier,
+  apiToggleSupplierStatus,
+  apiCreatePurchase,
+  apiCreateGstInvoice,
+  apiUpdateGstInvoice,
+  apiFinalizeGstInvoice,
+  apiRecordGstPayment,
+  apiCancelGstInvoice,
+  apiGetProducts
 } from "./store.js";
 
 import {
@@ -82,6 +100,13 @@ class StateManager extends EventEmitter {
     this.cMode = "comb";
     this.vLang = "bn-IN";
     this.toured = false;
+    this.billingMode = "regular";
+    this.gstSettings = null;
+    this.gstRates = [];
+    this.customers = [];
+    this.suppliers = [];
+    this.purchases = [];
+    this.gstInvoices = [];
   }
 
   async init() {
@@ -94,9 +119,160 @@ class StateManager extends EventEmitter {
     this.darkMode = data.darkMode;
     this.cMode = data.cMode;
     this.toured = data.toured;
+    this.gstSettings = data.gstSettings;
+    this.gstRates = data.gstRates || [];
+    this.customers = data.customers || [];
+    this.suppliers = data.suppliers || [];
+    this.purchases = data.purchases || [];
+    this.gstInvoices = data.gstInvoices || [];
 
     this.rebuildRates();
     this.emit("state:ready", this);
+  }
+
+  async saveGstInvoice(payload, existingId = null, finalize = false) {
+    const res = existingId
+      ? finalize
+        ? await apiFinalizeGstInvoice(existingId, payload)
+        : await apiUpdateGstInvoice(existingId, payload)
+      : await apiCreateGstInvoice({ ...payload, finalize });
+
+    if (res?.data) {
+      const idx = this.gstInvoices.findIndex(x => x.id === res.data.id);
+      if (idx > -1) this.gstInvoices[idx] = res.data;
+      else this.gstInvoices = [res.data, ...this.gstInvoices];
+
+      if (finalize) {
+        const prodsRes = await apiGetProducts().catch(() => null);
+        if (Array.isArray(prodsRes?.data)) {
+          this.products = prodsRes.data;
+          this.emit("products:updated", this.products);
+        }
+      }
+      this.emit("gst:invoices_updated", this.gstInvoices);
+    }
+    return res?.data;
+  }
+
+  async recordGstInvoicePayment(id, paymentPayload) {
+    const res = await apiRecordGstPayment(id, paymentPayload);
+    if (res?.data) {
+      const idx = this.gstInvoices.findIndex(x => x.id === id);
+      if (idx > -1) this.gstInvoices[idx] = res.data;
+      this.emit("gst:invoices_updated", this.gstInvoices);
+    }
+    return res?.data;
+  }
+
+  async cancelGstInvoice(id, reason) {
+    const res = await apiCancelGstInvoice(id, reason);
+    if (res?.data) {
+      const idx = this.gstInvoices.findIndex(x => x.id === id);
+      if (idx > -1) this.gstInvoices[idx] = res.data;
+      const prodsRes = await apiGetProducts().catch(() => null);
+      if (Array.isArray(prodsRes?.data)) {
+        this.products = prodsRes.data;
+        this.emit("products:updated", this.products);
+      }
+      this.emit("gst:invoices_updated", this.gstInvoices);
+    }
+    return res?.data;
+  }
+
+  async saveCustomer(payload, editId = null) {
+    const res = editId ? await apiUpdateCustomer(editId, payload) : await apiCreateCustomer(payload);
+    if (res?.data) {
+      if (editId) {
+        const idx = this.customers.findIndex(c => c.id === editId);
+        if (idx > -1) this.customers[idx] = res.data;
+      } else {
+        this.customers = [...this.customers, res.data].sort((a, b) => a.name.localeCompare(b.name));
+      }
+      this.emit("customers:updated", this.customers);
+    }
+    return res?.data;
+  }
+
+  async toggleCustomerStatus(id, isActive) {
+    const res = await apiToggleCustomerStatus(id, isActive);
+    if (res?.data) {
+      const idx = this.customers.findIndex(c => c.id === id);
+      if (idx > -1) this.customers[idx] = res.data;
+      this.emit("customers:updated", this.customers);
+    }
+    return res?.data;
+  }
+
+  async saveSupplier(payload, editId = null) {
+    const res = editId ? await apiUpdateSupplier(editId, payload) : await apiCreateSupplier(payload);
+    if (res?.data) {
+      if (editId) {
+        const idx = this.suppliers.findIndex(s => s.id === editId);
+        if (idx > -1) this.suppliers[idx] = res.data;
+      } else {
+        this.suppliers = [...this.suppliers, res.data].sort((a, b) => a.legalName.localeCompare(b.legalName));
+      }
+      this.emit("suppliers:updated", this.suppliers);
+    }
+    return res?.data;
+  }
+
+  async toggleSupplierStatus(id, isActive) {
+    const res = await apiToggleSupplierStatus(id, isActive);
+    if (res?.data) {
+      const idx = this.suppliers.findIndex(s => s.id === id);
+      if (idx > -1) this.suppliers[idx] = res.data;
+      this.emit("suppliers:updated", this.suppliers);
+    }
+    return res?.data;
+  }
+
+  async createPurchase(payload) {
+    const res = await apiCreatePurchase(payload);
+    if (res?.data) {
+      this.purchases = [res.data, ...this.purchases];
+      this.emit("purchases:updated", this.purchases);
+    }
+    return res?.data;
+  }
+
+  async saveGstSettings(payload) {
+    const res = await apiUpdateGstSettings(payload);
+    if (res?.data) {
+      this.gstSettings = res.data;
+      this.emit("gst:settings_updated", this.gstSettings);
+    }
+    return this.gstSettings;
+  }
+
+  async createGstRate(payload) {
+    const res = await apiCreateGstRate(payload);
+    if (res?.data) {
+      this.gstRates = [...this.gstRates, res.data].sort((a, b) => a.totalRate - b.totalRate);
+      this.emit("gst:rates_updated", this.gstRates);
+    }
+    return res?.data;
+  }
+
+  async updateGstRate(id, payload) {
+    const res = await apiUpdateGstRate(id, payload);
+    if (res?.data) {
+      const idx = this.gstRates.findIndex(r => r.id === id);
+      if (idx > -1) this.gstRates[idx] = res.data;
+      this.gstRates.sort((a, b) => a.totalRate - b.totalRate);
+      this.emit("gst:rates_updated", this.gstRates);
+    }
+    return res?.data;
+  }
+
+  async toggleGstRateStatus(id, isActive) {
+    const res = await apiToggleGstRateStatus(id, isActive);
+    if (res?.data) {
+      const idx = this.gstRates.findIndex(r => r.id === id);
+      if (idx > -1) this.gstRates[idx] = res.data;
+      this.emit("gst:rates_updated", this.gstRates);
+    }
+    return res?.data;
   }
 
   rebuildRates() {
@@ -298,12 +474,24 @@ class StateManager extends EventEmitter {
         this.products.push(p);
       }
     } catch (err) {
-      console.error("Failed to persist product to MongoDB Atlas:", err);
+      console.error("Failed to persist product:", err);
+      throw err;
     }
 
     this.rebuildRates();
     this.emit("products:updated", this.products);
     return p;
+  }
+
+  async bulkUpdateProductsGst(payload) {
+    const res = await apiBulkUpdateProductsGst(payload);
+    if (Array.isArray(res?.data)) {
+      const byId = new Map(res.data.map(p => [p.id, p]));
+      this.products = this.products.map(p => byId.get(p.id) || p);
+      this.rebuildRates();
+      this.emit("products:updated", this.products);
+    }
+    return res?.data || [];
   }
 
   async deleteProduct(id) {

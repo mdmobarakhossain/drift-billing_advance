@@ -14,6 +14,10 @@ import productsRouter from "./routes/products.js";
 import shopProfileRouter from "./routes/shopProfile.js";
 import countersRouter from "./routes/counters.js";
 import settingsRouter from "./routes/settings.js";
+import gstRouter from "./routes/gstRoutes.js";
+import gstInvoicesRouter from "./routes/gstInvoicesRoutes.js";
+import { customersRouter, suppliersRouter } from "./routes/partiesRoutes.js";
+import purchasesRouter from "./routes/purchasesRoutes.js";
 import requireAuth from "./middleware/requireAuth.js";
 import errorHandler from "./middleware/errorHandler.js";
 
@@ -66,6 +70,11 @@ app.use("/api/products", requireAuth, productsRouter);
 app.use("/api/shop-profile", requireAuth, shopProfileRouter);
 app.use("/api/counters", requireAuth, countersRouter);
 app.use("/api/settings", requireAuth, settingsRouter);
+app.use("/api/gst", requireAuth, gstRouter);
+app.use("/api/gst/invoices", requireAuth, gstInvoicesRouter);
+app.use("/api/customers", requireAuth, customersRouter);
+app.use("/api/suppliers", requireAuth, suppliersRouter);
+app.use("/api/purchases", requireAuth, purchasesRouter);
 
 // Serve frontend static assets (HTML, CSS, JS, Assets)
 app.use(express.static(frontendPath));
@@ -96,7 +105,7 @@ async function startServer() {
     console.warn("⚠️ Initial Google Sheets check failed (will retry on requests):", err.message);
   }
 
-  const server = app.listen(PORT, "0.0.0.0", () => {
+  const server = app.listen(PORT, () => {
     console.log(`🚀 DRIFT Billing server running at: http://localhost:${PORT}`);
   });
   server.on("error", err => {

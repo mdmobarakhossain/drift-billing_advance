@@ -15,7 +15,7 @@ export const DEFAULT_SHOP = {
   thanks: "Thank you • Drive safe • Visit again"
 };
 
-export const PAY_MODES = ["Cash", "UPI", "Card", "Online"];
+export const PAY_MODES = ["Cash", "UPI", "Card", "Bank Transfer", "Online"];
 export const ROWS = 12;
 
 const API_BASE = "/api";
@@ -143,6 +143,13 @@ export async function apiDeleteProduct(id) {
   });
 }
 
+export async function apiBulkUpdateProductsGst(payload) {
+  return apiFetch("/products/bulk-gst", {
+    method: "POST",
+    body: payload
+  });
+}
+
 // Shop Profile API
 export async function apiGetShopProfile() {
   return apiFetch("/shop-profile");
@@ -186,6 +193,109 @@ export async function apiUpdateSettings(settingsObj) {
   });
 }
 
+// GST Configuration & Rate Presets API
+export async function apiGetGstSettings() {
+  return apiFetch("/gst/settings");
+}
+
+export async function apiUpdateGstSettings(data) {
+  return apiFetch("/gst/settings", {
+    method: "PUT",
+    body: data
+  });
+}
+
+export async function apiGetGstRates() {
+  return apiFetch("/gst/rates");
+}
+
+export async function apiCreateGstRate(data) {
+  return apiFetch("/gst/rates", {
+    method: "POST",
+    body: data
+  });
+}
+
+export async function apiUpdateGstRate(id, data) {
+  return apiFetch(`/gst/rates/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: data
+  });
+}
+
+export async function apiToggleGstRateStatus(id, isActive) {
+  return apiFetch(`/gst/rates/${encodeURIComponent(id)}/status`, {
+    method: "PATCH",
+    body: { isActive }
+  });
+}
+
+export async function apiCalculateGst(payload) {
+  return apiFetch("/gst/calculate", {
+    method: "POST",
+    body: payload
+  });
+}
+
+// Customers, Suppliers & Purchases API
+export async function apiGetCustomers() {
+  return apiFetch("/customers");
+}
+export async function apiCreateCustomer(data) {
+  return apiFetch("/customers", { method: "POST", body: data });
+}
+export async function apiUpdateCustomer(id, data) {
+  return apiFetch(`/customers/${encodeURIComponent(id)}`, { method: "PUT", body: data });
+}
+export async function apiToggleCustomerStatus(id, isActive) {
+  return apiFetch(`/customers/${encodeURIComponent(id)}/status`, { method: "PATCH", body: { isActive } });
+}
+
+export async function apiGetSuppliers() {
+  return apiFetch("/suppliers");
+}
+export async function apiCreateSupplier(data) {
+  return apiFetch("/suppliers", { method: "POST", body: data });
+}
+export async function apiUpdateSupplier(id, data) {
+  return apiFetch(`/suppliers/${encodeURIComponent(id)}`, { method: "PUT", body: data });
+}
+export async function apiToggleSupplierStatus(id, isActive) {
+  return apiFetch(`/suppliers/${encodeURIComponent(id)}/status`, { method: "PATCH", body: { isActive } });
+}
+
+export async function apiGetPurchases() {
+  return apiFetch("/purchases");
+}
+export async function apiCreatePurchase(data) {
+  return apiFetch("/purchases", { method: "POST", body: data });
+}
+
+// GST Invoices API
+export async function apiGetGstInvoices() {
+  return apiFetch("/gst/invoices");
+}
+export async function apiCreateGstInvoice(data) {
+  return apiFetch("/gst/invoices", { method: "POST", body: data });
+}
+export async function apiUpdateGstInvoice(id, data) {
+  return apiFetch(`/gst/invoices/${encodeURIComponent(id)}`, { method: "PUT", body: data });
+}
+export async function apiFinalizeGstInvoice(id, data) {
+  return apiFetch(`/gst/invoices/${encodeURIComponent(id)}/finalize`, { method: "POST", body: data });
+}
+export async function apiRecordGstPayment(id, data) {
+  return apiFetch(`/gst/invoices/${encodeURIComponent(id)}/payments`, { method: "POST", body: data });
+}
+export async function apiCancelGstInvoice(id, reason) {
+  return apiFetch(`/gst/invoices/${encodeURIComponent(id)}/cancel`, { method: "POST", body: { reason } });
+}
+
+export async function apiGetGstReports(params = {}) {
+  const qs = new URLSearchParams(params).toString();
+  return apiFetch(`/gst/reports${qs ? `?${qs}` : ""}`);
+}
+
 // ==========================================
 // Initialization & Backward Compatible API
 // ==========================================
@@ -199,14 +309,26 @@ export async function loadInitialData() {
   let darkMode = false;
   let cMode = "comb";
   let toured = false;
+  let gstSettings = null;
+  let gstRates = [];
+  let customers = [];
+  let suppliers = [];
+  let purchases = [];
+  let gstInvoices = [];
 
   try {
-    const [shopRes, billsRes, counterRes, prodsRes, setsRes] = await Promise.allSettled([
+    const [shopRes, billsRes, counterRes, prodsRes, setsRes, gstSetRes, gstRatesRes, custRes, supRes, purRes, gstInvRes] = await Promise.allSettled([
       apiGetShopProfile(),
       apiGetBills(),
       apiGetCounter(),
       apiGetProducts(),
-      apiGetSettings()
+      apiGetSettings(),
+      apiGetGstSettings(),
+      apiGetGstRates(),
+      apiGetCustomers(),
+      apiGetSuppliers(),
+      apiGetPurchases(),
+      apiGetGstInvoices()
     ]);
 
     if (shopRes.status === "fulfilled" && shopRes.value?.data) {
@@ -232,11 +354,35 @@ export async function loadInitialData() {
       if (s.cmode !== undefined) cMode = s.cmode;
       if (s.toured !== undefined) toured = !!s.toured;
     }
+
+    if (gstSetRes.status === "fulfilled" && gstSetRes.value?.data) {
+      gstSettings = gstSetRes.value.data;
+    }
+
+    if (gstRatesRes.status === "fulfilled" && Array.isArray(gstRatesRes.value?.data)) {
+      gstRates = gstRatesRes.value.data;
+    }
+
+    if (custRes.status === "fulfilled" && Array.isArray(custRes.value?.data)) {
+      customers = custRes.value.data;
+    }
+
+    if (supRes.status === "fulfilled" && Array.isArray(supRes.value?.data)) {
+      suppliers = supRes.value.data;
+    }
+
+    if (purRes.status === "fulfilled" && Array.isArray(purRes.value?.data)) {
+      purchases = purRes.value.data;
+    }
+
+    if (gstInvRes.status === "fulfilled" && Array.isArray(gstInvRes.value?.data)) {
+      gstInvoices = gstInvRes.value.data;
+    }
   } catch (err) {
-    console.warn("Could not connect to MongoDB Atlas backend, using default initial data:", err);
+    console.warn("Could not connect to backend, using default initial data:", err);
   }
 
-  return { shop, bills, counter, products, soundOn, darkMode, cMode, toured };
+  return { shop, bills, counter, products, soundOn, darkMode, cMode, toured, gstSettings, gstRates, customers, suppliers, purchases, gstInvoices };
 }
 
 export function downloadFile(name, text, type) {

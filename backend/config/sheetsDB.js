@@ -2,6 +2,7 @@
 // Google Sheets database bridge via Google Apps Script Web App
 
 const CACHE_TTL_MS = 15_000;
+const MAX_RETRIES = 3;
 const sheetCache = new Map();
 
 function getConfig() {
@@ -13,29 +14,62 @@ function getConfig() {
   return { url, secret };
 }
 
+function isTransientError(err, status) {
+  if (status === 429 || (status >= 500 && status <= 599)) return true;
+  const msg = String(err?.message || "").toLowerCase();
+  return (
+    err?.name === "TimeoutError" ||
+    err?.name === "AbortError" ||
+    msg.includes("fetch failed") ||
+    msg.includes("econnreset") ||
+    msg.includes("etimedout") ||
+    msg.includes("network")
+  );
+}
+
 async function callAppsScript(payload) {
   const { url, secret } = getConfig();
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...payload, secret }),
-    redirect: "follow",
-    signal: AbortSignal.timeout(15000)
-  });
+  let lastErr;
 
-  const text = await res.text();
-  let json;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    throw new Error(`Invalid response from Google Sheets Web App: ${text.slice(0, 200)}`);
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    let status = 0;
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, secret }),
+        redirect: "follow",
+        signal: AbortSignal.timeout(15000)
+      });
+
+      status = res.status;
+      const text = await res.text();
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        throw new Error(`Invalid response from Google Sheets Web App: ${text.slice(0, 200)}`);
+      }
+
+      if (!json.success) {
+        const opErr = new Error(json.message || "Google Sheets operation failed");
+        opErr.isAppScriptError = true;
+        throw opErr;
+      }
+
+      return json;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < MAX_RETRIES && !err.isAppScriptError && isTransientError(err, status)) {
+        const delayMs = 300 * Math.pow(2, attempt);
+        await new Promise(r => setTimeout(r, delayMs));
+        continue;
+      }
+      throw err;
+    }
   }
 
-  if (!json.success) {
-    throw new Error(json.message || "Google Sheets operation failed");
-  }
-
-  return json;
+  throw lastErr;
 }
 
 export function invalidateCache(sheet) {
@@ -68,19 +102,37 @@ function sanitizeForSheet(data) {
   if (!data || typeof data !== "object") return data;
   const clean = { ...data };
   for (const [k, v] of Object.entries(clean)) {
-    // Prefix strings starting with '+' or '=' with a leading apostrophe
-    // so Google Sheets stores them as literal text instead of evaluating formulas (#ERROR!)
-    if (typeof v === "string" && (v.startsWith("+") || v.startsWith("="))) {
-      clean[k] = `'${v}`;
+    if (typeof v === "string" && v.length > 0) {
+      const first = v[0];
+      const isNegativeNumber = first === "-" && !isNaN(Number(v));
+      // Prefix strings starting with '+', '=', '@', or non-numeric '-' with a leading apostrophe
+      // so Google Sheets stores them as literal text instead of evaluating formulas
+      if (first === "+" || first === "=" || first === "@" || (first === "-" && !isNegativeNumber)) {
+        clean[k] = `'${v}`;
+      }
     }
   }
   return clean;
+}
+
+export async function nextCounterAtomic(name, prefix) {
+  const res = await callAppsScript({ action: "next_counter", name, prefix });
+  invalidateCache("Counters");
+  return res.data;
 }
 
 export async function insertRow(sheet, data) {
   const res = await callAppsScript({ action: "insert", sheet, data: sanitizeForSheet(data) });
   invalidateCache(sheet);
   return res.data;
+}
+
+export async function batchInsertRows(sheet, rows = []) {
+  if (!Array.isArray(rows) || rows.length === 0) return { success: true, count: 0 };
+  const sanitized = rows.map(sanitizeForSheet);
+  const res = await callAppsScript({ action: "batch_insert", sheet, data: sanitized });
+  invalidateCache(sheet);
+  return res;
 }
 
 export async function updateRow(sheet, keyField, keyValue, data) {
@@ -105,8 +157,10 @@ export default {
   initSheets,
   listRows,
   insertRow,
+  batchInsertRows,
   updateRow,
   upsertRow,
   deleteRow,
+  nextCounterAtomic,
   invalidateCache
 };

@@ -2,6 +2,12 @@
 
 import { auth } from "./auth.js";
 import { preparePrintPages, cleanupPrintPages } from "./print.js";
+import { initGstConfigUI, renderGstWorkspaceSummary, switchDlgTab } from "./gstConfigUI.js";
+import { initGstCalculatorUI } from "./gstCalcUI.js";
+import { initPartiesUI, renderCustomersTable, renderSuppliersTable, renderPurchasesTable } from "./partiesUI.js";
+import { initGstBillingUI, loadGstInvoice, getCurrentGstInvoiceForPrint } from "./gstBillingUI.js";
+import { prepareGstPrint, cleanupGstPrint } from "./gstPrint.js";
+import { initGstReportsUI, refreshReportsDashboard } from "./gstReportsUI.js";
 
 import {
   $,
@@ -538,17 +544,60 @@ function renderView() {
 
   const q = norm($("q").value).trim().toLowerCase();
   const by = $("qBy").value;
-  const match = b => {
+  const docTypeFilter = $("qDocType")?.value || "all";
+  const lifecycleFilter = $("qLifecycle")?.value || "all";
+  const fromDate = $("qFrom")?.value || "";
+  const toDate = $("qTo")?.value || "";
+
+  // Combine Regular Bills & GST Invoices for unified Saved Documents view
+  const regularDocs = state.bills.map(b => ({
+    kind: "regular",
+    docNo: b.billNo,
+    date: b.date,
+    time: b.time,
+    isoDate: b.ts ? new Date(b.ts).toISOString().slice(0, 10) : "",
+    customerName: b.customer?.name || "Walk-in Customer",
+    phone: b.customer?.phone || "",
+    carNo: b.customer?.carNo || "",
+    total: Number(b.total) || 0,
+    due: billDue(b),
+    paid: billPaid(b),
+    lifecycleStatus: "Finalized",
+    raw: b
+  }));
+
+  const gstDocs = (state.gstInvoices || []).map(g => ({
+    kind: "gst",
+    docNo: g.invoiceNo,
+    date: g.invoiceDate,
+    time: g.documentType || "Tax Invoice",
+    isoDate: g.invoiceDate || (g.createdAt ? g.createdAt.slice(0, 10) : ""),
+    customerName: g.buyerSnapshot?.name || "Walk-in Customer",
+    phone: g.buyerSnapshot?.phone || "",
+    carNo: g.buyerSnapshot?.carNo || "",
+    total: Number(g.grandTotal) || 0,
+    due: Number(g.dueAmount) || 0,
+    paid: Number(g.paidAmount) || 0,
+    lifecycleStatus: g.lifecycleStatus || "Draft",
+    raw: g
+  }));
+
+  const allDocs = [...regularDocs, ...gstDocs];
+  const match = d => {
+    if (docTypeFilter !== "all" && d.kind !== docTypeFilter) return false;
+    if (lifecycleFilter !== "all" && d.lifecycleStatus !== lifecycleFilter) return false;
+    if (fromDate && d.isoDate && d.isoDate < fromDate) return false;
+    if (toDate && d.isoDate && d.isoDate > toDate) return false;
+    if (state.filter === "due" && d.due <= 0.004) return false;
+    if (state.filter === "paid" && d.due > 0.004) return false;
     if (!q) return true;
-    if (by === "no") return (b.billNo || "").toLowerCase().includes(q);
-    if (by === "name") return (b.customer?.name || "").toLowerCase().includes(q);
-    const d = q.replace(/\D/g, "");
-    return d !== "" && String(b.customer?.phone || "").replace(/\D/g, "").includes(d);
+    if (by === "no") return (d.docNo || "").toLowerCase().includes(q);
+    if (by === "name") return (d.customerName || "").toLowerCase().includes(q);
+    const digits = q.replace(/\D/g, "");
+    return digits !== "" && String(d.phone || "").replace(/\D/g, "").includes(digits);
   };
 
-  const list = state.bills.filter(
-    b => (state.filter === "all" || (state.filter === "due") === (billDue(b) > 0.004)) && match(b)
-  );
+  const list = allDocs.filter(match);
 
   const now = new Date();
   let tS = 0;
@@ -596,9 +645,42 @@ function renderView() {
   statExtras(state.bills);
 
   $("billList").innerHTML = list
-    .map((b, i) => {
-      const due = billDue(b);
-      const paid = billPaid(b);
+    .map((doc, i) => {
+      if (doc.kind === "gst") {
+        const g = doc.raw;
+        const due = doc.due;
+        const isDue = due > 0.004;
+        const badge = `<span class="gst-def-badge">GST • ${esc(doc.lifecycleStatus)}</span>`;
+        const status =
+          doc.lifecycleStatus === "Cancelled"
+            ? `<span class="chip due">CANCELLED</span>`
+            : isDue
+              ? `<span class="chip due">DUE ${rupee(due)}</span><br><small style="color:var(--muted)">Paid ${rupee(doc.paid)} of ${rupee(doc.total)}</small>`
+              : `<span class="chip ok">PAID ✓</span><br><small style="color:var(--muted)">GST ${rupee(g.totalGst)}</small>`;
+
+        return `
+        <tr class="${isDue ? "due" : "paid"}" style="animation-delay:${Math.min(i, 12) * 30}ms">
+          <td class="no">${esc(doc.docNo)}<br>${badge}</td>
+          <td>${esc(doc.date)}<br><small style="color:var(--muted)">${esc(doc.time)}</small></td>
+          <td>${esc(doc.customerName)}${
+            doc.carNo ? `<br><span class="plate-chip"><i>IND</i><b>${esc(doc.carNo)}</b></span>` : ""
+          }<br><small style="color:var(--muted)">${g.items?.length || 0} item${g.items?.length === 1 ? "" : "s"}${
+            doc.phone ? " • " + esc(doc.phone) : ""
+          }</small></td>
+          <td>${status}</td>
+          <td class="r">${rupee(doc.total)}<br><small style="color:var(--muted)">Tax ${rupee(g.totalGst)}</small></td>
+          <td style="white-space:nowrap;text-align:right">
+            <button class="btn small ${isDue ? "green" : ""}" data-open-gst="${esc(g.id)}">${
+              doc.lifecycleStatus === "Draft" ? "Edit Draft" : isDue ? "Open &amp; Pay" : "View GST"
+            }</button>
+            <button class="btn small amber" data-print-gst="${esc(g.id)}" title="Reprint GST Invoice">🖨 Print</button>
+          </td>
+        </tr>`;
+      }
+
+      const b = doc.raw;
+      const due = doc.due;
+      const paid = doc.paid;
       const isDue = due > 0.004;
       const digits = String(b.customer?.phone || "").replace(/\D/g, "");
       const wa = digits.length >= 10 ? "91" + digits.slice(-10) : "";
@@ -691,15 +773,101 @@ function voiceFill(text) {
   toast(`✓ ${v.name} × ${v.q || 1}${v.r ? " @ ₹" + v.r : ""}`);
 }
 
+let selectedProdIds = new Set();
+
+function populateProductGstDropdowns() {
+  const rates = state.gstRates || [];
+  const activeRates = rates.filter(r => r.isActive);
+  const rateOpts = activeRates
+    .map(r => `<option value="${esc(r.id)}" data-rate="${r.totalRate}" data-cat="${esc(r.taxCategory)}">${esc(r.name)} (${r.totalRate}% • ${esc(r.taxCategory)})</option>`)
+    .join("");
+
+  if ($("pGstRateId")) {
+    $("pGstRateId").innerHTML = `<option value="">— Not configured —</option>${rateOpts}`;
+  }
+  if ($("pBulkRateId")) {
+    $("pBulkRateId").innerHTML = `<option value="">Select GST rate…</option>${rateOpts}`;
+  }
+  if ($("pFilterRate")) {
+    const distinctRates = [...new Set(rates.map(r => r.totalRate))].sort((a, b) => a - b);
+    $("pFilterRate").innerHTML =
+      `<option value="">All GST rates</option>` +
+      distinctRates.map(r => `<option value="${r}">${r}% GST</option>`).join("");
+  }
+}
+
+function updateProductGstPreview() {
+  const box = $("pGstPreview");
+  const badge = $("pGstStatusBadge");
+  if (!box || !badge) return;
+
+  const taxCat = $("pTaxCat")?.value || "";
+  const priceType = $("pGstPriceType")?.value || "";
+  const rateSel = $("pGstRateId");
+  const opt = rateSel?.selectedOptions?.[0];
+  const rateVal = opt?.dataset?.rate !== undefined ? Number(opt.dataset.rate) : 0;
+
+  const isConfigured = Boolean((rateSel?.value || taxCat) && taxCat && priceType);
+  badge.textContent = isConfigured ? `Configured (${rateVal}% ${priceType})` : "Needs GST Setup";
+  badge.className = `gst-status-pill ${isConfigured ? "on" : "off"}`;
+
+  const ovr = optNum($("pGstPriceOverride")?.value);
+  const baseInputPrice = ovr !== null ? ovr : num($("pPrice")?.value);
+
+  if (!isConfigured || baseInputPrice <= 0) {
+    box.hidden = true;
+    return;
+  }
+
+  let base = baseInputPrice;
+  let tax = 0;
+  let total = baseInputPrice;
+
+  if (taxCat === "Taxable" && rateVal > 0) {
+    if (priceType === "inclusive") {
+      base = Math.round((baseInputPrice / (1 + rateVal / 100)) * 100) / 100;
+      tax = Math.round((baseInputPrice - base) * 100) / 100;
+      total = baseInputPrice;
+    } else {
+      base = baseInputPrice;
+      tax = Math.round(((base * rateVal) / 100) * 100) / 100;
+      total = Math.round((base + tax) * 100) / 100;
+    }
+  }
+  const halfTax = Math.round((tax / 2) * 100) / 100;
+
+  box.hidden = false;
+  box.innerHTML = `GST Preview (${priceType === "inclusive" ? "Inclusive" : "Exclusive"}): <b>Base ${rupee(base)}</b> + <b>Tax ${rupee(tax)}</b> (CGST ${rupee(halfTax)} + SGST ${rupee(halfTax)} / IGST ${rupee(tax)}) = <b>Invoice Total ${rupee(total)}</b>`;
+}
+
+function updateBulkBar() {
+  const bar = $("pBulkBar");
+  if (!bar) return;
+  const count = selectedProdIds.size;
+  bar.hidden = count === 0;
+  if ($("pBulkCount")) $("pBulkCount").textContent = `${count} product${count === 1 ? "" : "s"} selected`;
+  if (count === 0 && $("pBulkPreviewBox")) $("pBulkPreviewBox").hidden = true;
+}
+
 // Product Form Fill
 function pForm(p) {
+  populateProductGstDropdowns();
   $("pName").value = p ? p.name : "";
   $("pPrice").value = p ? p.price : "";
-  $("pCost").value = p && p.cost ? p.cost : "";
+  $("pCost").value = p && (p.purchasePrice ?? p.cost) ? (p.purchasePrice ?? p.cost) : "";
   $("pStock").value = p && p.stock != null ? p.stock : "";
   $("pMin").value = p && p.min != null ? p.min : "";
+  if ($("pSku")) $("pSku").value = p?.sku || "";
+  if ($("pUnit")) $("pUnit").value = p?.unit || "PCS";
+  if ($("pHsn")) $("pHsn").value = p?.hsnCode || "";
+  if ($("pGstRateId")) $("pGstRateId").value = p?.gstRateId || "";
+  if ($("pTaxCat")) $("pTaxCat").value = p?.taxCategory || "";
+  if ($("pGstPriceType")) $("pGstPriceType").value = p?.gstPriceType || "";
+  if ($("pGstPriceOverride")) $("pGstPriceOverride").value = p?.gstSellingPriceOverride != null ? p.gstSellingPriceOverride : "";
+
   editProdId = p ? p.id : null;
   $("pAdd").textContent = p ? "Update product" : "Add product";
+  updateProductGstPreview();
 }
 
 // Subtab switcher
@@ -726,9 +894,32 @@ state.on("dirty:changed", () => {
 state.on("tab:changed", tab => {
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   $("tab-bill").hidden = tab !== "bill";
+  if ($("tab-gst")) $("tab-gst").hidden = tab !== "gst";
+  if ($("tab-calc")) $("tab-calc").hidden = tab !== "calc";
+  if ($("tab-parties")) $("tab-parties").hidden = tab !== "parties";
+  if ($("tab-reports")) $("tab-reports").hidden = tab !== "reports";
   $("tab-view").hidden = tab !== "view";
   $("saveBtn").hidden = $("printBtn").hidden = $("size").hidden = $("shareBtn").hidden = mini.hidden = tab !== "bill";
   moveInd();
+
+  const routeMap = { bill: "#/regular", gst: "#/gst", calc: "#/gst-calculator", parties: "#/parties", reports: "#/reports", view: "#/saved" };
+  if (routeMap[tab] && window.location.hash !== routeMap[tab]) {
+    history.replaceState(null, "", routeMap[tab]);
+  }
+
+  if (tab === "reports") {
+    refreshReportsDashboard();
+  }
+
+  if (tab === "parties") {
+    renderCustomersTable();
+    renderSuppliersTable();
+    renderPurchasesTable();
+  }
+
+  if (tab === "gst") {
+    renderGstWorkspaceSummary();
+  }
 
   if (tab === "view") {
     state.refreshBills().catch(() => {});
@@ -1146,8 +1337,39 @@ if (document.fonts) document.fonts.ready.then(moveInd);
 // Saved bills actions
 $("billList").addEventListener("click", async e => {
   const o = e.target.closest("[data-open]");
+  const og = e.target.closest("[data-open-gst]");
+  const pg = e.target.closest("[data-print-gst]");
   const d = e.target.closest("[data-del]");
   const pr = e.target.closest("[data-print]");
+
+  if (og) {
+    const g = (state.gstInvoices || []).find(x => x.id === og.dataset.openGst);
+    if (g) {
+      loadGstInvoice(g);
+      setTab("gst");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  if (pg) {
+    const g = (state.gstInvoices || []).find(x => x.id === pg.dataset.printGst);
+    if (g) {
+      loadGstInvoice(g);
+      setTab("gst");
+      window.scrollTo(0, 0);
+      setTimeout(() => {
+        addEventListener(
+          "afterprint",
+          () => {
+            setTab("view");
+            showSub("list");
+          },
+          { once: true }
+        );
+        window.print();
+      }, 250);
+    }
+  }
 
   if (o) {
     const b = state.bills.find(x => x.billNo === o.dataset.open);
@@ -1185,6 +1407,7 @@ $("billList").addEventListener("click", async e => {
 
 // Search & filters
 $("q").addEventListener("input", renderView);
+["qDocType", "qLifecycle", "qFrom", "qTo"].forEach(id => $(id)?.addEventListener("change", renderView));
 $("qBy").addEventListener("change", () => {
   $("q").placeholder = {
     no: "Search by bill no…",
@@ -1292,21 +1515,49 @@ let wasDark = false;
 window.addEventListener("beforeprint", () => {
   wasDark = document.documentElement.classList.contains("dark");
   document.documentElement.classList.remove("dark");
-  preparePrintPages();
+  if (state.activeTab === "gst") {
+    prepareGstPrint(getCurrentGstInvoiceForPrint());
+  } else {
+    preparePrintPages();
+  }
 });
 window.addEventListener("afterprint", () => {
+  cleanupGstPrint();
   cleanupPrintPages();
   if (wasDark) document.documentElement.classList.add("dark");
 });
 
 // Products modal & Quick Add
 $("prodBtn").onclick = () => {
+  selectedProdIds.clear();
+  updateBulkBar();
   pForm(null);
-  renderProducts(state.products);
+  renderProducts(state.products, { selectedIds: selectedProdIds });
   prodDlg.showModal();
 };
 $("pClose").onclick = () => prodDlg.close();
 $("pClear").onclick = () => pForm(null);
+
+$("pGstRateId")?.addEventListener("change", () => {
+  const opt = $("pGstRateId")?.selectedOptions?.[0];
+  if (opt?.dataset?.cat && $("pTaxCat")) {
+    $("pTaxCat").value = opt.dataset.cat;
+  }
+  if ($("pGstRateId").value && $("pGstPriceType") && !$("pGstPriceType").value) {
+    $("pGstPriceType").value = state.gstSettings?.defaultPriceType || "exclusive";
+  }
+  updateProductGstPreview();
+});
+
+["pPrice", "pTaxCat", "pGstPriceType", "pGstPriceOverride"].forEach(id => {
+  $(id)?.addEventListener("input", updateProductGstPreview);
+  $(id)?.addEventListener("change", updateProductGstPreview);
+});
+
+const refreshProductTable = () => renderProducts(state.products, { selectedIds: selectedProdIds });
+$("pSearch")?.addEventListener("input", refreshProductTable);
+$("pFilterRate")?.addEventListener("change", refreshProductTable);
+$("pFilterStatus")?.addEventListener("change", refreshProductTable);
 
 $("pAdd").onclick = async () => {
   const name = $("pName").value.trim();
@@ -1314,23 +1565,110 @@ $("pAdd").onclick = async () => {
     toast("Enter a product name");
     return;
   }
+  const opt = $("pGstRateId")?.selectedOptions?.[0];
+  const gstRateId = $("pGstRateId")?.value || "";
+  const gstRate = opt?.dataset?.rate !== undefined ? Number(opt.dataset.rate) : 0;
+
   const prodData = {
     name,
     price: num($("pPrice").value),
     cost: num($("pCost").value),
+    purchasePrice: num($("pCost").value),
     stock: optNum($("pStock").value),
-    min: optNum($("pMin").value)
+    min: optNum($("pMin").value),
+    sku: ($("pSku")?.value || "").trim().toUpperCase(),
+    unit: $("pUnit")?.value || "PCS",
+    hsnCode: ($("pHsn")?.value || "").trim(),
+    gstRateId,
+    gstRate,
+    taxCategory: $("pTaxCat")?.value || "",
+    gstPriceType: $("pGstPriceType")?.value || "",
+    gstSellingPriceOverride: optNum($("pGstPriceOverride")?.value)
   };
-  await state.saveProduct(prodData, editProdId);
-  pForm(null);
-  toast("Product saved");
+
+  try {
+    $("pAdd").disabled = true;
+    await state.saveProduct(prodData, editProdId);
+    pForm(null);
+    refreshProductTable();
+    toast("Product saved");
+  } catch (err) {
+    toast(err.message || "Could not save product");
+  } finally {
+    $("pAdd").disabled = false;
+  }
 };
+
+$("pList").addEventListener("change", e => {
+  if (e.target.id === "pSelectAll") {
+    const chks = [...$("pList").querySelectorAll(".p-chk")];
+    chks.forEach(c => {
+      c.checked = e.target.checked;
+      if (e.target.checked) selectedProdIds.add(c.dataset.pid);
+      else selectedProdIds.delete(c.dataset.pid);
+    });
+    updateBulkBar();
+    return;
+  }
+  const chk = e.target.closest(".p-chk");
+  if (chk) {
+    if (chk.checked) selectedProdIds.add(chk.dataset.pid);
+    else selectedProdIds.delete(chk.dataset.pid);
+    updateBulkBar();
+  }
+});
+
+$("pBulkPreviewBtn")?.addEventListener("click", () => {
+  const box = $("pBulkPreviewBox");
+  const rateOpt = $("pBulkRateId")?.selectedOptions?.[0];
+  if (!rateOpt || !$("pBulkRateId").value) {
+    toast("Select a GST rate preset first");
+    return;
+  }
+  const names = state.products.filter(p => selectedProdIds.has(p.id)).map(p => esc(p.name));
+  const priceType = $("pBulkPriceType")?.value || "exclusive";
+  const hsn = ($("pBulkHsn")?.value || "").trim();
+  box.hidden = false;
+  box.innerHTML = `<b>Preview (${names.length} selected):</b> Will apply <b>${esc(rateOpt.textContent)}</b> (${priceType}${hsn ? `, HSN ${esc(hsn)}` : ""}) to: ${names.join(", ")}`;
+});
+
+$("pBulkApplyBtn")?.addEventListener("click", async () => {
+  const gstRateId = $("pBulkRateId")?.value;
+  if (!gstRateId) {
+    toast("Select a GST rate preset first");
+    return;
+  }
+  const productIds = [...selectedProdIds];
+  if (!productIds.length) {
+    toast("Select at least one product");
+    return;
+  }
+  try {
+    $("pBulkApplyBtn").disabled = true;
+    await state.bulkUpdateProductsGst({
+      productIds,
+      gstRateId,
+      gstPriceType: $("pBulkPriceType")?.value || "exclusive",
+      hsnCode: ($("pBulkHsn")?.value || "").trim() || undefined
+    });
+    selectedProdIds.clear();
+    updateBulkBar();
+    refreshProductTable();
+    toast(`Updated GST config for ${productIds.length} product(s)`);
+  } catch (err) {
+    toast(err.message || "Bulk GST update failed");
+  } finally {
+    $("pBulkApplyBtn").disabled = false;
+  }
+});
 
 $("pList").addEventListener("click", async e => {
   const ed = e.target.closest("[data-pe]");
   const dl = e.target.closest("[data-pd]");
   if (ed) pForm(state.products.find(p => p.id === ed.dataset.pe));
   if (dl && confirm("Delete this product?")) {
+    selectedProdIds.delete(dl.dataset.pd);
+    updateBulkBar();
     await state.deleteProduct(dl.dataset.pd);
   }
 });
@@ -1386,6 +1724,7 @@ $("setBtn").onclick = () => {
   Object.entries(shopFields).forEach(([id, k]) => ($(id).value = state.shop[k] || ""));
   tmpLogo = state.shop.logo;
   setLogo($("sLogoPrev"), tmpLogo);
+  switchDlgTab("store");
   $("dlg").showModal();
 };
 
@@ -1647,7 +1986,26 @@ async function initializeBillingApp() {
   renderQuick(state.products, state.bills);
   renderProducts(state.products);
   await state.newBill();
-  setTab("bill");
+  initGstConfigUI(setTab);
+  initGstCalculatorUI();
+  initPartiesUI();
+  initGstBillingUI();
+  initGstReportsUI();
+  renderGstWorkspaceSummary();
+  const initialHash = window.location.hash;
+  setTab(
+    initialHash === "#/gst"
+      ? "gst"
+      : initialHash === "#/gst-calculator"
+        ? "calc"
+        : initialHash === "#/parties"
+          ? "parties"
+          : initialHash === "#/reports"
+            ? "reports"
+            : initialHash === "#/saved"
+              ? "view"
+              : "bill"
+  );
   initNavbarScroll();
 
   try {

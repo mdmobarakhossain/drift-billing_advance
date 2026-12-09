@@ -63,7 +63,11 @@
     <div class="app-left">
       <nav class="tabs" aria-label="Main Navigation">
         <span class="ind" id="ind"></span>
-        <button data-tab="bill" class="on">New Bill</button>
+        <button data-tab="bill" class="on">Regular Bill</button>
+        <button data-tab="gst">GST Billing</button>
+        <button data-tab="calc">GST Calc</button>
+        <button data-tab="parties">Parties</button>
+        <button data-tab="reports">Reports</button>
         <button data-tab="view">Saved Bills <em id="cnt">0</em></button>
       </nav>
     </div>
@@ -111,7 +115,12 @@
     </div>
   </div>
 
-  <div class="sec-title"><span>CUSTOMER DETAILS</span></div>
+  <div class="sec-title" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+    <span>CUSTOMER DETAILS</span>
+    <select id="cCustomerPick" class="bar-select np" style="max-width:240px;font-size:12px" title="Quick fill from saved customers">
+      <option value="">Quick pick saved customer…</option>
+    </select>
+  </div>
   <div class="cust">
     <label>Customer name<input id="cName" placeholder="Walk-in Customer" autocomplete="off"></label>
     <label>Phone<input id="cPhone" inputmode="tel" placeholder="Customer phone"></label>
@@ -272,8 +281,21 @@
       </div>
 
       <div class="tools">
+        <select class="bar-select" id="qDocType" title="Document type">
+          <option value="all">All documents</option>
+          <option value="regular">Regular bills</option>
+          <option value="gst">GST invoices</option>
+        </select>
+        <select class="bar-select" id="qLifecycle" title="Invoice status">
+          <option value="all">All statuses</option>
+          <option value="Finalized">Finalized</option>
+          <option value="Draft">Draft</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+        <input type="date" id="qFrom" class="bar-select" title="From date">
+        <input type="date" id="qTo" class="bar-select" title="To date">
         <select class="bar-select" id="qBy">
-          <option value="no">Bill no.</option><option value="name">Customer name</option><option value="phone">Phone number</option>
+          <option value="no">Bill / Inv no.</option><option value="name">Customer name</option><option value="phone">Phone number</option>
         </select>
         <input type="search" id="q" placeholder="Search by bill no…">
         <button class="btn soft" id="csvBtn">Export Excel</button>
@@ -292,20 +314,560 @@
     <p class="empty-msg" id="emptyMsg"></p>
     <div class="info">
       <b>Where are my bills saved?</b><br>
-      Bills and products are saved securely in your browser storage on this device.
-      Press <b>Backup</b> regularly to keep an external copy on Google Drive or WhatsApp, and use <b>Restore</b> whenever migrating to a new computer or phone.
+      Bills and products are saved securely in Google Sheets via your DRIFT Billing backend.
+      Press <b>Backup</b> regularly to keep an external copy, and use <b>Restore</b> whenever migrating.
     </div>
   </div>
 </div>
+</section>
+
+<section id="tab-gst" hidden>
+  <div class="panel gst-panel">
+    <div class="gi-topbar">
+      <div>
+        <span class="gst-pill" id="giLifecyclePill">NEW GST DRAFT</span>
+        <h2 style="margin:4px 0 0;font-size:20px" id="giTitle">GST Tax Invoice</h2>
+      </div>
+      <div class="gst-hero-actions">
+        <button type="button" class="btn soft" id="openGstConfigBtn">⚙ GST Settings</button>
+        <button type="button" class="btn soft" id="openGstCalcBtn">🧮 Calculator</button>
+        <button type="button" class="btn soft" id="giPreviewBtn">👁 Preview</button>
+        <button type="button" class="btn dark" id="giPrintBtn">🖨 Print</button>
+        <button type="button" class="btn soft" id="giDownloadPdfBtn">⬇ Download PDF</button>
+        <button type="button" class="btn soft" id="giNewBtn">+ New GST Invoice</button>
+        <button type="button" class="btn soft" id="giSaveDraftBtn">Save Draft</button>
+        <button type="button" class="btn primary" id="giFinalizeBtn">✓ Finalize GST Invoice</button>
+        <button type="button" class="btn danger" id="giCancelInvBtn" hidden>Cancel Invoice</button>
+      </div>
+    </div>
+
+    <div id="giBanner" class="gst-admin-note" hidden></div>
+
+    <!-- Seller & Invoice Details -->
+    <div class="gi-top-grid">
+      <div class="party-form-card" style="margin:0">
+        <h3>Seller Details (From GST Settings)</h3>
+        <div class="gi-seller-box" id="giSellerBox">
+          <div><b id="giSellerName">DRIFT</b> • <span id="giSellerGstin">GSTIN not set</span></div>
+          <div id="giSellerAddr" style="font-size:12px;color:var(--muted)">—</div>
+          <div id="giSellerState" style="font-size:12px;color:var(--ink2)">State: West Bengal (19)</div>
+        </div>
+      </div>
+
+      <div class="party-form-card" style="margin:0">
+        <h3>Invoice Details</h3>
+        <div class="party-grid">
+          <label>Invoice no.<input id="giInvNo" readonly value="DRAFT"></label>
+          <label>Invoice date<input id="giDate" type="date"></label>
+          <label>Financial year<input id="giFy" maxlength="5" value="26-27"></label>
+          <label>Document type
+            <select id="giDocType">
+              <option value="Tax Invoice">Tax Invoice</option>
+              <option value="Bill of Supply">Bill of Supply</option>
+            </select>
+          </label>
+          <label>Place of supply state<select id="giPosState"></select></label>
+          <label>State code<input id="giPosCode" maxlength="2"></label>
+          <label>Pricing mode
+            <select id="giPricingMode">
+              <option value="exclusive">Exclusive of GST</option>
+              <option value="inclusive">Inclusive of GST</option>
+            </select>
+          </label>
+          <label>Payment terms<input id="giPayTerms" value="Due on Receipt"></label>
+          <label class="gst-switch" style="padding-top:16px">
+            <input type="checkbox" id="giReverseCharge">
+            <span>Reverse Charge (RCM)</span>
+          </label>
+          <div style="padding-top:16px;font-size:12px">Supply: <b id="giSupplyBadge">Intra-state (CGST+SGST)</b></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Buyer Details -->
+    <div class="party-form-card" style="margin:0">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+        <h3 style="margin:0">Buyer Details</h3>
+        <select id="giCustomerPick" class="bar-select" style="max-width:280px">
+          <option value="">Select saved customer…</option>
+        </select>
+      </div>
+      <div class="party-grid">
+        <label>Customer name *<input id="giBuyerName" placeholder="Walk-in / Business Buyer"></label>
+        <label>Phone<input id="giBuyerPhone" inputmode="tel"></label>
+        <label>Buyer GSTIN<input id="giBuyerGstin" maxlength="15" style="text-transform:uppercase" placeholder="Optional for B2C"></label>
+        <label>Registration type
+          <select id="giBuyerRegType">
+            <option value="Unregistered">Unregistered (B2C)</option>
+            <option value="Regular">Regular (B2B)</option>
+            <option value="Composition">Composition</option>
+          </select>
+        </label>
+        <label>Car no.<input id="giBuyerCar" style="text-transform:uppercase"></label>
+        <label class="full">Billing address<input id="giBuyerBillAddr"></label>
+        <label class="full">Shipping address<input id="giBuyerShipAddr" placeholder="Same as billing if blank"></label>
+      </div>
+    </div>
+
+    <!-- GST Invoice Items Table -->
+    <div class="tw">
+      <table class="bl gc-table gi-table">
+        <thead>
+          <tr>
+            <th>SL</th>
+            <th>Product / Description</th>
+            <th style="width:88px">HSN/SAC</th>
+            <th style="width:65px">Qty</th>
+            <th style="width:65px">Unit</th>
+            <th style="width:95px">Unit Price</th>
+            <th style="width:90px">Price Type</th>
+            <th style="width:105px">Discount</th>
+            <th style="width:70px">GST %</th>
+            <th class="r" style="width:82px">Taxable</th>
+            <th class="r" style="width:72px">CGST</th>
+            <th class="r" style="width:72px">SGST</th>
+            <th class="r" style="width:72px">IGST</th>
+            <th class="r" style="width:88px">Line Total</th>
+            <th style="width:32px"></th>
+          </tr>
+        </thead>
+        <tbody id="giRows"></tbody>
+      </table>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <button type="button" class="btn soft small" id="giAddRowBtn">+ Add Item Row</button>
+      <span style="font-size:12px;color:var(--muted)" id="giItemCount">0 items</span>
+    </div>
+
+    <!-- Summary & Shared Payment Settlement -->
+    <div class="gst-calc-results">
+      <div class="gst-calc-card">
+        <h3>Payment Settlement</h3>
+        <div class="ptype" id="giPayType">
+          <button type="button" data-gpk="full" class="on">Full paid</button>
+          <button type="button" data-gpk="adv">Advance</button>
+          <button type="button" data-gpk="due">Due</button>
+          <button type="button" data-gpk="split">Split pay</button>
+        </div>
+        <div class="gc-kv" id="giModeRow">
+          <span>Payment mode</span>
+          <select id="giPayMode" class="bar-select">
+            <option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option><option>Online</option>
+          </select>
+        </div>
+        <div class="gc-kv">
+          <span>Amount paid (₹)</span>
+          <input id="giPaidInput" type="number" min="0" step="0.01" placeholder="Full amount" style="width:130px;padding:5px 8px;border:1px solid var(--line);border-radius:var(--radius-sm)">
+        </div>
+        <div id="giSplitBox" class="split" hidden></div>
+        <div class="gc-kv"><span>Payment Status</span><b id="giPayStatus">Paid</b></div>
+        <div class="gc-kv"><span>Balance Due</span><b id="giDueOut" style="color:var(--danger)">₹0.00</b></div>
+        <div id="giPayHistory" class="hist"></div>
+
+        <!-- Subsequent payment box for Finalized invoices with due -->
+        <div id="giRcvBox" class="party-form-card" style="margin-top:8px;padding:10px" hidden>
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px">Receive Due Payment</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <input id="giRcvAmt" type="number" min="0" step="0.01" placeholder="Amount ₹" style="width:110px;padding:5px 8px;border:1px solid var(--line);border-radius:var(--radius-sm)">
+            <select id="giRcvMode" class="bar-select">
+              <option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option><option>Online</option>
+            </select>
+            <button type="button" class="btn green small" id="giRcvBtn">Receive</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="gst-calc-card">
+        <h3>GST Invoice Summary</h3>
+        <div class="gc-kv"><span>Subtotal (Gross)</span><b id="giOutSub">₹0.00</b></div>
+        <div class="gc-kv">
+          <span>Invoice Discount</span>
+          <span class="gc-inline">
+            <input id="giInvDisc" type="number" min="0" step="0.01" value="0" style="width:72px">
+            <select id="giInvDiscUnit"><option value="₹">₹</option><option value="%">%</option></select>
+          </span>
+        </div>
+        <div class="gc-kv"><span>Total Discount</span><b id="giOutDisc">₹0.00</b></div>
+        <div class="gc-kv"><span>Taxable Value</span><b id="giOutTaxable">₹0.00</b></div>
+        <div class="gc-kv"><span>Total CGST</span><b id="giOutCgst">₹0.00</b></div>
+        <div class="gc-kv"><span>Total SGST</span><b id="giOutSgst">₹0.00</b></div>
+        <div class="gc-kv"><span>Total IGST</span><b id="giOutIgst">₹0.00</b></div>
+        <div class="gc-kv"><span>Total GST</span><b id="giOutGst">₹0.00</b></div>
+        <div class="gc-kv">
+          <span>Additional Charges (₹)</span>
+          <input id="giAddCharges" type="number" min="0" step="0.01" value="0" style="width:95px;padding:4px 7px;border:1px solid var(--line);border-radius:var(--radius-sm)">
+        </div>
+        <div class="gc-kv"><span>Round-Off</span><b id="giOutRound">₹0.00</b></div>
+        <div class="gc-grand"><span>GRAND TOTAL</span><b id="giOutGrand">₹0.00</b></div>
+        <div class="gc-words" id="giOutWords">Rupees Zero Only</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-calc" hidden>
+  <div class="panel gst-calc-panel">
+    <div class="gst-calc-head">
+      <div>
+        <span class="gst-pill">STANDALONE GST CALCULATOR</span>
+        <h2>GST Tax &amp; Pricing Calculator</h2>
+        <p class="gst-sub">Calculate GST-exclusive or GST-inclusive totals using your configured Google Sheets GST rate presets. Calculations here are for estimation only and never affect sales.</p>
+      </div>
+      <div class="gst-calc-actions">
+        <button type="button" class="btn soft" id="gcCopyBtn">📋 Copy Result</button>
+        <button type="button" class="btn soft" id="gcResetBtn">↺ Reset</button>
+      </div>
+    </div>
+
+    <div class="gst-calc-controls">
+      <div class="gc-seg">
+        <label>Mode</label>
+        <div class="dseg" id="gcModeSeg">
+          <button type="button" data-gc-mode="single" class="on">Single Amount</button>
+          <button type="button" data-gc-mode="multi">Multiple Products</button>
+        </div>
+      </div>
+      <div class="gc-seg">
+        <label>Pricing</label>
+        <div class="dseg" id="gcPriceSeg">
+          <button type="button" data-gc-price="exclusive" class="on">Exclusive</button>
+          <button type="button" data-gc-price="inclusive">Inclusive</button>
+        </div>
+      </div>
+      <div class="gc-seg">
+        <label>Supply Type</label>
+        <div class="dseg" id="gcSupplySeg">
+          <button type="button" data-gc-supply="intra" class="on">Intra-state (CGST+SGST)</button>
+          <button type="button" data-gc-supply="inter">Interstate (IGST)</button>
+        </div>
+      </div>
+      <div class="gc-seg">
+        <label>Invoice Discount</label>
+        <div class="gc-inline">
+          <input type="number" id="gcInvDisc" min="0" step="0.01" value="0" placeholder="0">
+          <select id="gcInvDiscUnit"><option value="₹">₹</option><option value="%">%</option></select>
+        </div>
+      </div>
+      <div class="gc-seg">
+        <label>Round-Off</label>
+        <select id="gcRoundOff">
+          <option value="none">Exact Paise</option>
+          <option value="nearest">Nearest ₹1</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="tw">
+      <table class="bl gc-table">
+        <thead>
+          <tr>
+            <th>Item / Description</th>
+            <th style="width:80px">Qty</th>
+            <th style="width:130px">Unit Price (₹)</th>
+            <th style="width:140px">Line Discount</th>
+            <th style="width:180px">GST Rate</th>
+            <th class="r" style="width:110px">Taxable</th>
+            <th class="r" style="width:110px">Line Total</th>
+            <th style="width:44px"></th>
+          </tr>
+        </thead>
+        <tbody id="gcRows"></tbody>
+      </table>
+    </div>
+    <div id="gcAddWrap" hidden>
+      <button type="button" class="btn soft small" id="gcAddRowBtn">+ Add Product Row</button>
+    </div>
+
+    <div class="gst-calc-results">
+      <div class="gst-calc-card">
+        <h3>Tax Breakdown</h3>
+        <div class="gc-kv"><span>Gross Amount</span><b id="gcOutGross">₹0.00</b></div>
+        <div class="gc-kv"><span>Total Discount</span><b id="gcOutDisc">₹0.00</b></div>
+        <div class="gc-kv"><span>Taxable Value</span><b id="gcOutTaxable">₹0.00</b></div>
+        <div class="gc-kv" id="gcRowCgst"><span>CGST</span><b id="gcOutCgst">₹0.00</b></div>
+        <div class="gc-kv" id="gcRowSgst"><span>SGST</span><b id="gcOutSgst">₹0.00</b></div>
+        <div class="gc-kv" id="gcRowIgst" hidden><span>IGST</span><b id="gcOutIgst">₹0.00</b></div>
+        <div class="gc-kv"><span>Total GST</span><b id="gcOutTax">₹0.00</b></div>
+        <div class="gc-kv"><span>Round-Off</span><b id="gcOutRound">₹0.00</b></div>
+        <div class="gc-grand"><span>GRAND TOTAL</span><b id="gcOutGrand">₹0.00</b></div>
+        <div class="gc-words" id="gcOutWords">Rupees Zero Only</div>
+      </div>
+
+      <div class="gst-calc-card">
+        <h3>Rate-Wise Summary</h3>
+        <div class="tw">
+          <table class="bl gc-summary-table">
+            <thead>
+              <tr><th>Rate</th><th class="r">Taxable</th><th class="r">CGST</th><th class="r">SGST</th><th class="r">IGST</th><th class="r">Total</th></tr>
+            </thead>
+            <tbody id="gcRateSummary"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-parties" hidden>
+  <div class="panel">
+    <div class="vtabs" id="ptabs">
+      <button type="button" data-pt="cust" class="on">👥 Customers</button>
+      <button type="button" data-pt="sup">🏭 Suppliers</button>
+      <button type="button" data-pt="pur">🧾 Purchase Invoices</button>
+    </div>
+
+    <!-- Customers Subtab -->
+    <div id="subCust">
+      <div class="party-form-card">
+        <h3 id="cuFormTitle">Add Customer</h3>
+        <input type="hidden" id="cuEditId">
+        <div class="party-grid">
+          <label>Customer name *<input id="cuName" placeholder="Full name"></label>
+          <label>Business name<input id="cuBiz" placeholder="Optional"></label>
+          <label>Phone number<input id="cuPhone" inputmode="tel"></label>
+          <label>Email<input id="cuEmail" type="email"></label>
+          <label>Car registration no.<input id="cuCar" placeholder="WB 12 AB 1234" style="text-transform:uppercase"></label>
+          <label>GSTIN (15-char)<input id="cuGstin" maxlength="15" style="text-transform:uppercase"></label>
+          <label>Registration type
+            <select id="cuRegType">
+              <option value="Unregistered">Unregistered</option>
+              <option value="Regular">Regular</option>
+              <option value="Composition">Composition</option>
+            </select>
+          </label>
+          <label>State<select id="cuState"></select></label>
+          <label>State code<input id="cuStateCode" maxlength="2"></label>
+          <label>PIN code<input id="cuPin" maxlength="6" inputmode="numeric"></label>
+          <label class="full">Billing address<input id="cuBillAddr"></label>
+          <label class="full">Shipping address<input id="cuShipAddr" placeholder="Leave blank if same as billing"></label>
+          <label class="full">Notes<input id="cuNotes"></label>
+        </div>
+        <div class="party-actions">
+          <button type="button" class="btn primary small" id="cuSaveBtn">Save Customer</button>
+          <button type="button" class="btn soft small" id="cuClearBtn">Clear</button>
+        </div>
+      </div>
+
+      <div class="party-toolbar">
+        <input type="search" id="cuSearch" placeholder="Search customers by name, phone, car no., or GSTIN…">
+      </div>
+      <div class="tw">
+        <table class="bl">
+          <thead><tr><th>Customer</th><th>Phone / Car</th><th>GSTIN / State</th><th class="r">Bills</th><th class="r">Due</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="cuList"></tbody>
+        </table>
+      </div>
+      <div id="cuHistoryBox" class="party-history-box" hidden></div>
+    </div>
+
+    <!-- Suppliers Subtab -->
+    <div id="subSup" hidden>
+      <div class="party-form-card">
+        <h3 id="suFormTitle">Add Supplier</h3>
+        <input type="hidden" id="suEditId">
+        <div class="party-grid">
+          <label>Legal business name *<input id="suLegal" placeholder="Legal name"></label>
+          <label>Trade name<input id="suTrade" placeholder="Optional"></label>
+          <label>Contact person<input id="suContact"></label>
+          <label>Phone<input id="suPhone" inputmode="tel"></label>
+          <label>Email<input id="suEmail" type="email"></label>
+          <label>GSTIN (15-char)<input id="suGstin" maxlength="15" style="text-transform:uppercase"></label>
+          <label>State<select id="suState"></select></label>
+          <label>State code<input id="suStateCode" maxlength="2"></label>
+          <label class="full">Address<input id="suAddr"></label>
+          <label class="full">Bank details (opt)<input id="suBank" placeholder="Bank name, A/C, IFSC"></label>
+          <label class="full">Notes<input id="suNotes"></label>
+        </div>
+        <div class="party-actions">
+          <button type="button" class="btn primary small" id="suSaveBtn">Save Supplier</button>
+          <button type="button" class="btn soft small" id="suClearBtn">Clear</button>
+        </div>
+      </div>
+
+      <div class="party-toolbar">
+        <input type="search" id="suSearch" placeholder="Search suppliers by name, phone, or GSTIN…">
+      </div>
+      <div class="tw">
+        <table class="bl">
+          <thead><tr><th>Supplier</th><th>Contact / Phone</th><th>GSTIN / State</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="suList"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Purchases Subtab -->
+    <div id="subPur" hidden>
+      <div class="party-form-card">
+        <h3>Record Supplier Purchase Invoice</h3>
+        <div class="party-grid">
+          <label>Supplier *<select id="puSupplier"></select></label>
+          <label>Supplier invoice no. *<input id="puInvNo" placeholder="e.g., SUP-2026-001"></label>
+          <label>Invoice date<input id="puDate" type="date"></label>
+          <label>Place of supply state<select id="puPosState"></select></label>
+          <label>Place of supply code<input id="puPosCode" maxlength="2"></label>
+          <label>Pricing mode
+            <select id="puPricing">
+              <option value="exclusive">Exclusive of GST</option>
+              <option value="inclusive">Inclusive of GST</option>
+            </select>
+          </label>
+          <label>Payment status
+            <select id="puPayStatus">
+              <option value="Paid">Paid</option>
+              <option value="Partial">Partial</option>
+              <option value="Due">Due</option>
+            </select>
+          </label>
+          <label>Paid amount ₹<input id="puPaid" type="number" min="0" step="0.01" placeholder="Auto for Paid"></label>
+          <label>ITC eligibility status
+            <select id="puItc">
+              <option value="Under Review">Under Review (Verify before claiming)</option>
+              <option value="Eligible">Eligible</option>
+              <option value="Partial">Partial</option>
+              <option value="Ineligible">Ineligible</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="tw" style="margin-top:10px">
+          <table class="bl gc-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th style="width:95px">HSN</th>
+                <th style="width:70px">Qty</th>
+                <th style="width:110px">Purchase Price</th>
+                <th style="width:115px">Discount</th>
+                <th style="width:85px">GST %</th>
+                <th class="r" style="width:95px">Line Total</th>
+                <th style="width:36px"></th>
+              </tr>
+            </thead>
+            <tbody id="puRows"></tbody>
+          </table>
+        </div>
+        <div class="party-actions" style="justify-content:space-between;margin-top:8px">
+          <button type="button" class="btn soft small" id="puAddRowBtn">+ Add Purchased Item</button>
+          <div id="puTotalsPreview" style="font-size:13px;font-weight:600;color:var(--ink)">Taxable: ₹0.00 • GST: ₹0.00 • Grand Total: ₹0.00</div>
+        </div>
+        <div class="party-actions" style="margin-top:10px">
+          <button type="button" class="btn primary" id="puSaveBtn">Record Purchase Invoice</button>
+        </div>
+      </div>
+
+      <div class="tw" style="margin-top:12px">
+        <table class="bl">
+          <thead><tr><th>Purchase No.</th><th>Date</th><th>Supplier / Inv</th><th>Taxable</th><th>GST</th><th class="r">Total</th><th>Payment</th><th>ITC</th></tr></thead>
+          <tbody id="puList"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-reports" hidden>
+  <div class="panel gst-panel">
+    <div class="gi-topbar">
+      <div>
+        <span class="gst-pill">COMBINED DASHBOARD &amp; GST REPORTS</span>
+        <h2 style="margin:4px 0 0;font-size:20px">Sales, Tax &amp; Purchase Analytics</h2>
+      </div>
+      <div class="gst-hero-actions">
+        <button type="button" class="btn soft" id="repRefreshBtn">↻ Refresh</button>
+        <button type="button" class="btn primary" id="repExportCsvBtn">⬇ Export Filtered Excel/CSV</button>
+      </div>
+    </div>
+
+    <div class="gst-rate-banner" id="repDisclaimer">
+      Internal management report — not an official GST return (GSTR-1 / GSTR-3B). Draft &amp; cancelled invoices are excluded from sales and output GST totals. Purchase GST is shown as recorded tax, not automatically claimed as eligible ITC.
+    </div>
+
+    <!-- Filters -->
+    <div class="gst-calc-controls">
+      <div class="gc-seg">
+        <label>Sales Mode</label>
+        <div class="dseg" id="repModeSeg">
+          <button type="button" data-rmode="all" class="on">All Sales</button>
+          <button type="button" data-rmode="regular">Regular Sales</button>
+          <button type="button" data-rmode="gst">GST Sales</button>
+        </div>
+      </div>
+      <div class="gc-seg">
+        <label>Date Range</label>
+        <div class="dseg" id="repRangeSeg">
+          <button type="button" data-rrange="today">Today</button>
+          <button type="button" data-rrange="week">This Week</button>
+          <button type="button" data-rrange="month" class="on">This Month</button>
+          <button type="button" data-rrange="fy">Financial Year</button>
+          <button type="button" data-rrange="custom">Custom</button>
+        </div>
+      </div>
+      <div class="gc-seg" id="repCustomDates" hidden>
+        <label>From / To</label>
+        <div class="gc-inline">
+          <input type="date" id="repFrom">
+          <input type="date" id="repTo">
+        </div>
+      </div>
+    </div>
+
+    <!-- 13-Card Summary Grid -->
+    <div class="gst-summary-grid" id="repSummaryGrid">
+      <div class="gst-stat-card"><small>Regular Sales</small><b id="rsReg">₹0.00</b></div>
+      <div class="gst-stat-card"><small>GST Invoice Sales</small><b id="rsGst">₹0.00</b></div>
+      <div class="gst-stat-card"><small>Combined Sales</small><b id="rsComb">₹0.00</b></div>
+      <div class="gst-stat-card"><small>Total Taxable Sales</small><b id="rsTaxable">₹0.00</b></div>
+      <div class="gst-stat-card"><small>Output GST (CGST+SGST+IGST)</small><b id="rsOutGst">₹0.00</b></div>
+      <div class="gst-stat-card"><small>CGST / SGST / IGST</small><b id="rsTaxSplit">₹0 / ₹0 / ₹0</b></div>
+      <div class="gst-stat-card"><small>Total Finalized Invoices</small><b id="rsCount">0</b></div>
+      <div class="gst-stat-card"><small>Payments Received (Receipts)</small><b id="rsPaid">₹0.00</b></div>
+      <div class="gst-stat-card"><small>Outstanding Payments (Due)</small><b id="rsDue" style="color:var(--danger)">₹0.00</b></div>
+      <div class="gst-stat-card"><small>Purchase Totals</small><b id="rsPurTot">₹0.00</b></div>
+      <div class="gst-stat-card"><small>Recorded Purchase GST</small><b id="rsPurGst">₹0.00</b></div>
+    </div>
+
+    <!-- 10 Reports Selector -->
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+      <div class="gc-seg" style="flex:1;min-width:240px;max-width:420px">
+        <label>Select Report</label>
+        <select id="repSelect" class="bar-select">
+          <option value="combinedSales">1. Combined Sales Report</option>
+          <option value="regularSales">2. Regular Sales Report</option>
+          <option value="gstSales">3. GST Sales Report</option>
+          <option value="taxBreakdown">4. GST Tax Breakdown</option>
+          <option value="hsnSummary">5. HSN-Wise Sales Summary</option>
+          <option value="rateSummary">6. GST-Rate-Wise Summary</option>
+          <option value="customerSales">7. Customer-Wise Sales Report</option>
+          <option value="supplierPurchases">8. Supplier-Wise Purchase Report</option>
+          <option value="purchaseGst">9. Purchase GST &amp; ITC Status Report</option>
+          <option value="outstanding">10. Payment &amp; Outstanding Report</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="tw">
+      <table class="bl" id="repTable">
+        <thead id="repThead"></thead>
+        <tbody id="repTbody"></tbody>
+      </table>
+    </div>
+  </div>
 </section>
 </main>
 </div><!-- /appContainer -->
 
 <datalist id="prods"></datalist>
 
-<dialog id="dlg">
-  <div class="dh">Shop &amp; Invoice Settings</div>
-  <div class="db">
+<dialog id="dlg" class="dlg-wide">
+  <div class="dh">Shop, Billing &amp; GST Settings</div>
+  <div class="dlg-tabs" id="dlgTabs">
+    <button type="button" data-dtab="store" class="on">Store &amp; Branding</button>
+    <button type="button" data-dtab="gst">GST Configuration</button>
+    <button type="button" data-dtab="rates">GST Rate Presets</button>
+  </div>
+
+  <!-- Tab 1: Store & Branding (Existing Shop Settings preserved) -->
+  <div class="db dlg-pane" id="dlgPane-store">
     <label class="full">Shop name<input id="sName"></label>
     <label>Bill code (short)<input id="sCode" maxlength="6"></label>
     <label>GSTIN<input id="sGst"></label>
@@ -323,10 +885,127 @@
       <button class="btn soft small" id="sLogoDel" type="button">Remove logo</button>
     </div>
   </div>
-  <div class="df"><button class="btn soft" id="sCancel">Cancel</button><button class="btn primary" id="sSave">Save details</button></div>
+
+  <!-- Tab 2: Business GST Configuration -->
+  <div class="db dlg-pane" id="dlgPane-gst" hidden>
+    <div class="full gst-toggle-row">
+      <label class="gst-switch">
+        <input type="checkbox" id="gEnabled">
+        <span>Enable GST Billing Mode</span>
+      </label>
+      <span class="gst-preview-chip">Next GST Series: <b id="gNextPreview">GST/26-27/0001</b></span>
+    </div>
+    <label>Legal business name<input id="gLegalName" placeholder="e.g., DRIFT Auto Accessories Pvt. Ltd."></label>
+    <label>Trade name<input id="gTradeName" placeholder="e.g., DRIFT"></label>
+    <label>GSTIN (15-character)<input id="gGstin" maxlength="15" placeholder="19ABCDE1234F1Z5" style="text-transform:uppercase"></label>
+    <label>Registration type
+      <select id="gRegType">
+        <option value="Regular">Regular</option>
+        <option value="Composition">Composition</option>
+        <option value="Unregistered">Unregistered</option>
+      </select>
+    </label>
+    <label class="full">Business address<input id="gAddress" placeholder="Registered business address"></label>
+    <label>State
+      <select id="gState"></select>
+    </label>
+    <label>State code (2-digit)<input id="gStateCode" maxlength="2" placeholder="19"></label>
+    <label>Default GST rate
+      <select id="gDefaultRate"></select>
+    </label>
+    <label>Default price type
+      <select id="gPriceType">
+        <option value="exclusive">Exclusive of GST (Base + Tax)</option>
+        <option value="inclusive">Inclusive of GST (MRP)</option>
+      </select>
+    </label>
+    <label>GST invoice prefix<input id="gPrefix" maxlength="12" placeholder="GST" style="text-transform:uppercase"></label>
+    <label>Financial year (YY-YY)<input id="gFy" maxlength="5" placeholder="26-27"></label>
+    <label>Default payment terms<input id="gPayTerms" placeholder="Due on Receipt"></label>
+    <label>Round-off configuration
+      <select id="gRoundOff">
+        <option value="nearest">Nearest Rupee (₹1)</option>
+        <option value="up">Round Up</option>
+        <option value="down">Round Down</option>
+        <option value="none">No Round-Off (Exact Paise)</option>
+      </select>
+    </label>
+    <div class="full gst-admin-note" id="gAdminNotice" hidden>
+      Only Admin accounts can modify GST settings.
+    </div>
+  </div>
+
+  <!-- Tab 3: GST Rate Presets Management -->
+  <div class="db dlg-pane" id="dlgPane-rates" hidden>
+    <div class="full gst-rate-banner">
+      Illustrative presets (0%, 5%, 18%, 40%) are provided—verify applicable current Indian GST rates before production use. Presets are never auto-assigned to existing products.
+    </div>
+
+    <div class="full gst-rate-form" id="gRateFormBox">
+      <input type="hidden" id="grEditId">
+      <div class="gst-rate-form-grid">
+        <label>Rate name<input id="grName" placeholder="e.g., 18% GST"></label>
+        <label>Tax category
+          <select id="grCategory">
+            <option value="Taxable">Taxable</option>
+            <option value="Exempt">Exempt</option>
+            <option value="Nil">Nil</option>
+            <option value="Zero">Zero</option>
+            <option value="Non-GST">Non-GST</option>
+          </select>
+        </label>
+        <label>Total GST (%)<input id="grTotal" type="number" step="0.01" min="0" max="100" placeholder="18"></label>
+        <label>CGST (%)<input id="grCgst" type="number" step="0.01" min="0" max="50" placeholder="9"></label>
+        <label>SGST (%)<input id="grSgst" type="number" step="0.01" min="0" max="50" placeholder="9"></label>
+        <label>IGST (%)<input id="grIgst" type="number" step="0.01" min="0" max="100" placeholder="18"></label>
+        <label>Effective from<input id="grFrom" type="date"></label>
+        <label>Effective to (opt)<input id="grTo" type="date"></label>
+      </div>
+      <div class="gst-rate-form-actions">
+        <button type="button" class="btn primary small" id="grSaveBtn">+ Add Rate Preset</button>
+        <button type="button" class="btn soft small" id="grCancelEditBtn" hidden>Cancel Edit</button>
+        <span class="gst-rate-hint" id="grHint">For Taxable ordinary supplies: CGST + SGST = Total GST, IGST = Total GST.</span>
+      </div>
+    </div>
+
+    <div class="full tw gst-rate-table-wrap">
+      <table class="bl gst-rate-table">
+        <thead>
+          <tr>
+            <th>Rate Name</th>
+            <th>Category</th>
+            <th>Total</th>
+            <th>CGST / SGST</th>
+            <th>IGST</th>
+            <th>Effective</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="grList"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="df">
+    <button class="btn soft" id="sCancel">Close</button>
+    <button class="btn primary" id="sSave">Save details</button>
+    <button class="btn primary" id="gSaveBtn" hidden>Save GST Settings</button>
+  </div>
 </dialog>
 
 <div id="toast"></div>
+
+<dialog id="gstPrevDlg" class="dlg-wide" style="max-width:860px;width:min(96vw,860px)">
+  <div class="dh" style="display:flex;justify-content:space-between;align-items:center">
+    <span id="gstPrevTitle">GST Tax Invoice Preview</span>
+    <span style="display:flex;gap:6px">
+      <button type="button" class="btn dark small" id="gstPrevPrintBtn">🖨 Print / Save PDF</button>
+      <button type="button" class="btn soft small" id="gstPrevCloseBtn">Close</button>
+    </span>
+  </div>
+  <div id="gstPrevContent" style="padding:14px;max-height:76vh;overflow:auto;background:#e2e8f0"></div>
+</dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>

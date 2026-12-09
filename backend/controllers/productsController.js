@@ -1,5 +1,14 @@
 // backend/controllers/productsController.js
-import Product from "../models/Product.js";
+import Product, { HSN_REGEX, PRODUCT_PRICE_TYPES } from "../models/Product.js";
+import GSTRate from "../models/GSTRate.js";
+
+async function loadRatesSafe() {
+  try {
+    return await GSTRate.findAll();
+  } catch {
+    return [];
+  }
+}
 
 // GET /api/products - Fetch products
 export async function getProducts(req, res, next) {
@@ -30,21 +39,8 @@ export async function getProductById(req, res, next) {
 // POST /api/products - Create product
 export async function createProduct(req, res, next) {
   try {
-    const { name, price, cost, stock, min, id } = req.body;
-
-    if (!name || !name.trim()) {
-      return res.status(400).json({ success: false, message: "Product name is required" });
-    }
-
-    const newProduct = await Product.create({
-      id: id || undefined,
-      name: name.trim(),
-      price: Number(price) || 0,
-      cost: Number(cost) || 0,
-      stock: stock === null || stock === "" || stock === undefined ? null : Number(stock),
-      min: min === null || min === "" || min === undefined ? 3 : Number(min)
-    });
-
+    const rates = await loadRatesSafe();
+    const newProduct = await Product.create(req.body || {}, rates);
     res.status(201).json({ success: true, data: newProduct });
   } catch (error) {
     next(error);
@@ -55,22 +51,68 @@ export async function createProduct(req, res, next) {
 export async function updateProduct(req, res, next) {
   try {
     const { id } = req.params;
-    const { name, price, cost, stock, min } = req.body;
+    const rates = await loadRatesSafe();
+    const updated = await Product.updateById(id, req.body || {}, rates);
 
-    const existing = await Product.findById(id);
-    if (!existing) {
+    if (!updated) {
       return res.status(404).json({ success: false, message: "Product not found to update" });
     }
 
-    const updated = await Product.updateById(id, {
-      name: name ? name.trim() : existing.name,
-      price: price !== undefined ? Number(price) : existing.price,
-      cost: cost !== undefined ? Number(cost) : existing.cost,
-      stock: stock !== undefined ? (stock === null || stock === "" ? null : Number(stock)) : existing.stock,
-      min: min !== undefined ? (min === null || min === "" ? 3 : Number(min)) : existing.min
-    });
-
     res.status(200).json({ success: true, data: updated });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// POST /api/products/bulk-gst - Owner-controlled bulk GST assignment (Admin only)
+export async function bulkUpdateProductsGst(req, res, next) {
+  try {
+    const { productIds, gstRateId, gstPriceType, hsnCode, unit } = req.body || {};
+
+    if (!Array.isArray(productIds) || productIds.length === 0) {
+      return res.status(400).json({ success: false, message: "Select at least one product to update" });
+    }
+    if (!gstRateId) {
+      return res.status(400).json({ success: false, message: "A verified GST rate preset is required" });
+    }
+    const cleanPriceType = String(gstPriceType || "").toLowerCase();
+    if (!PRODUCT_PRICE_TYPES.includes(cleanPriceType)) {
+      return res.status(400).json({ success: false, message: "GST price type must be 'exclusive' or 'inclusive'" });
+    }
+    if (hsnCode && !HSN_REGEX.test(String(hsnCode).trim())) {
+      return res.status(400).json({ success: false, message: "HSN/SAC code must be 4, 6, or 8 digits" });
+    }
+
+    const rates = await GSTRate.findAll();
+    const preset = rates.find(r => r.id === gstRateId);
+    if (!preset) {
+      return res.status(400).json({ success: false, message: "Selected GST rate preset was not found" });
+    }
+
+    const updatedProducts = [];
+    for (const id of productIds) {
+      const patch = {
+        gstRateId: preset.id,
+        gstRate: preset.totalRate,
+        taxCategory: preset.taxCategory,
+        gstPriceType: cleanPriceType
+      };
+      if (hsnCode !== undefined && String(hsnCode).trim() !== "") {
+        patch.hsnCode = String(hsnCode).trim();
+      }
+      if (unit !== undefined && String(unit).trim() !== "") {
+        patch.unit = String(unit).trim().toUpperCase();
+      }
+
+      const updated = await Product.updateById(id, patch, rates);
+      if (updated) updatedProducts.push(updated);
+    }
+
+    res.status(200).json({
+      success: true,
+      count: updatedProducts.length,
+      data: updatedProducts
+    });
   } catch (error) {
     next(error);
   }
