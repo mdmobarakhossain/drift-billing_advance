@@ -64,12 +64,19 @@ function makeGstItemRow(item = {}) {
   tr.dataset.overrideReason = item.overrideReason || "";
 
   const defaultPriceType = item.priceType || state.gstSettings?.defaultPriceType || "exclusive";
+  const unitVal = String(item.unit || "PCS").trim().toUpperCase() || "PCS";
+  const unitOpts = ["PCS", "SET", "PAIR", "MTR", "LTR", "JOB"];
+  if (!unitOpts.includes(unitVal)) unitOpts.push(unitVal);
+  const unitOptionsHtml = unitOpts
+    .map(u => `<option value="${esc(u)}" ${u === unitVal ? "selected" : ""}>${esc(u)}</option>`)
+    .join("");
+
   tr.innerHTML = `
     <td class="gi-sl">1</td>
     <td><input class="gi-name" list="prods" placeholder="Select or type product" value="${esc(item.name || "")}"></td>
     <td><input class="gi-hsn" maxlength="8" placeholder="HSN/SAC" value="${esc(item.hsnCode || "")}"></td>
     <td><input class="gi-qty" type="number" min="0" step="0.01" value="${item.qty ?? 1}"></td>
-    <td><input class="gi-unit" maxlength="6" value="${esc(item.unit || "PCS")}"></td>
+    <td><select class="gi-unit">${unitOptionsHtml}</select></td>
     <td><input class="gi-price" type="number" min="0" step="0.01" value="${item.unitPrice ?? ""}" placeholder="0"></td>
     <td>
       <select class="gi-ptype">
@@ -543,7 +550,12 @@ export function initGstBillingUI() {
         tr.dataset.prodGstRate = p.gstConfigured ? String(p.gstRate) : "";
         tr.dataset.overrideConfirmed = "false";
         tr.querySelector(".gi-hsn").value = p.hsnCode || "";
-        tr.querySelector(".gi-unit").value = p.unit || "PCS";
+        const unitSel = tr.querySelector(".gi-unit");
+        const prodUnit = String(p.unit || "PCS").trim().toUpperCase() || "PCS";
+        if (![...unitSel.options].some(o => o.value === prodUnit)) {
+          unitSel.add(new Option(prodUnit, prodUnit));
+        }
+        unitSel.value = prodUnit;
         tr.querySelector(".gi-price").value = p.gstSellingPriceOverride != null ? p.gstSellingPriceOverride : p.price;
         if (p.gstConfigured) {
           tr.querySelector(".gi-ptype").value = p.gstPriceType || "exclusive";

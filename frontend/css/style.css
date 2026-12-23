@@ -4109,11 +4109,29 @@ dialog.dlg-wide {
 
 .gc-inline {
   display: flex;
+  align-items: center;
   gap: 4px;
+  min-width: 96px;
 }
 
 .gc-inline input {
-  width: 82px;
+  flex: 1 1 48px;
+  width: 48px;
+  min-width: 46px;
+  text-align: right;
+}
+
+.gc-inline select {
+  flex: 0 0 48px;
+  width: 48px;
+  min-width: 48px;
+  padding: 6px 3px;
+}
+
+.gc-table {
+  width: 100%;
+  min-width: 780px;
+  border-collapse: collapse;
 }
 
 .gc-table td,
@@ -4125,6 +4143,29 @@ dialog.dlg-wide {
 .gc-table select {
   width: 100%;
   box-sizing: border-box;
+  min-width: 0;
+}
+
+.gc-table .gc-inline input {
+  width: 48px;
+}
+
+.gc-table .gc-inline select {
+  width: 48px;
+}
+
+.gc-table input[type="number"]::-webkit-outer-spin-button,
+.gc-table input[type="number"]::-webkit-inner-spin-button,
+.gc-inline input[type="number"]::-webkit-outer-spin-button,
+.gc-inline input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.gc-table input[type="number"],
+.gc-inline input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 .gst-calc-results {
@@ -4295,10 +4336,50 @@ dialog.dlg-wide {
   color: var(--ink);
 }
 
+.gi-table {
+  min-width: 1180px;
+}
+
 .gi-table th,
 .gi-table td {
   font-size: 12px;
-  padding: 5px 6px;
+  padding: 6px;
+  vertical-align: middle;
+}
+
+.gi-table input,
+.gi-table select {
+  padding: 6px;
+  font-size: 13px;
+}
+
+.gi-table .gi-name {
+  min-width: 170px;
+}
+
+.gi-table .gi-hsn {
+  min-width: 82px;
+}
+
+.gi-table .gi-qty,
+.gi-table .gi-price,
+.gi-table .gi-gst {
+  text-align: right;
+}
+
+.gi-table .gi-unit {
+  min-width: 74px;
+  padding: 6px 4px;
+  text-transform: uppercase;
+}
+
+.gi-table .gc-inline {
+  max-width: 104px;
+}
+
+.gi-table .gi-ptype {
+  min-width: 78px;
+  padding: 6px 4px;
 }
 
 @media (max-width: 900px) {
