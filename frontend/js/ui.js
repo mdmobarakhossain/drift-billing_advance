@@ -821,12 +821,41 @@ export function extraCards(bills, products) {
 
 // Guided Tour
 export const TOUR = [
-  { s: ".cust", t: "১. এখানে কাস্টমারের নাম, ফোন আর গাড়ির নম্বর লিখুন। পুরোনো কাস্টমার হলে ফোন নম্বর লিখলেই তার হিস্ট্রি দেখাবে।" },
-  { s: ".items", t: "২. এখানে আইটেমের নাম, পরিমাণ আর দাম লিখুন। Enter চাপলে পরের ঘরে যাবে। 🎤 দিয়ে বলেও যোগ করা যায়, আর ⠿ ধরে টেনে সিরিয়াল বদলানো যায়।" },
-  { s: ".pay", t: "৩. পুরো টাকা, অ্যাডভান্স, নাকি বাকি—এখান থেকে বেছে নিন।" },
-  { s: ".sum", t: "৪. ডিসকাউন্ট, অফার আর ট্যাক্স দিলে টোটাল নিজে থেকে বদলে যাবে।" },
-  { s: "#saveBtn", t: "৫. সব ঠিক থাকলে Save চাপুন। তারপর Print / PDF বা Share দিয়ে কাস্টমারকে বিল দিন।" },
-  { s: ".tabs", t: "৬. Saved Bills-এ পুরোনো বিল, বাকির তালিকা আর বিক্রির চার্ট পাবেন।" }
+  { tab: "bill", s: ".cust", t: "১. এখানে কাস্টমারের নাম, ফোন আর গাড়ির নম্বর লিখুন। পুরোনো কাস্টমার হলে ফোন নম্বর লিখলেই তার হিস্ট্রি দেখাবে।" },
+  { tab: "bill", s: ".items", t: "২. এখানে আইটেমের নাম, পরিমাণ আর দাম লিখুন। Enter চাপলে পরের ঘরে যাবে। 🎤 দিয়ে বলেও যোগ করা যায়, আর ⠿ ধরে টেনে সিরিয়াল বদলানো যায়।" },
+  { tab: "bill", s: ".pay", t: "৩. পুরো টাকা, অ্যাডভান্স, নাকি বাকি—এখান থেকে বেছে নিন।" },
+  { tab: "bill", s: ".sum", t: "৪. ডিসকাউন্ট, অফার আর ট্যাক্স দিলে টোটাল নিজে থেকে বদলে যাবে।" },
+  { tab: "bill", s: "#saveBtn", t: "৫. সব ঠিক থাকলে Save চাপুন। তারপর Print / PDF বা Share দিয়ে কাস্টমারকে বিল দিন।" },
+  { tab: "bill", s: ".tabs", t: "৬. Saved Bills-এ পুরোনো বিল, বাকির তালিকা আর বিক্রির চার্ট পাবেন।" }
+];
+
+export const TOUR_GST = [
+  { tab: "gst", s: "#giSellerBox", t: "১/১৭ (GST Billing • Seller): এটি আপনার দোকানের নাম, GSTIN ও State (⚙ Shop Settings থেকে অটো-আসে)। এই State-এর সাথে ক্রেতার State মিললে CGST+SGST, আলাদা হলে IGST হবে।" },
+  { tab: "gst", s: "#giDocType", t: "২/১৭ (GST Billing • Invoice Details): Invoice No (Finalize করলে স্থায়ী নম্বর হবে), Date, Financial Year এবং Document Type (Tax Invoice বা Bill of Supply) এখান থেকে ঠিক করুন।" },
+  { tab: "gst", s: "#giPosState", t: "৩/১৭ (GST Billing • Place of Supply ও RCM): ক্রেতা কোন রাজ্যের তা বেছে নিন (Code অটো-আপডেট হবে)। পাশে Default Pricing Mode (Excl./Incl.), Payment Terms এবং কেবল আইনগত RCM হলে Reverse Charge টিক দিন।" },
+  { tab: "gst", s: "#giCustomerPick", t: "৪/১৭ (GST Billing • Saved Customer): Parties ট্যাবে সেভ করা কাস্টমার এখান থেকে বেছে নিলে নিচের সব ঘর অটোমেটিক ভরে যাবে।" },
+  { tab: "gst", s: "#giBuyerName", t: "৫/১৭ (GST Billing • Buyer Details): নতুন কাস্টমার হলে নাম, ফোন, B2B হলে ১৫ ডিজিটের GSTIN ও Reg Type, গাড়ির নম্বর, Billing এবং Shipping Address (একই হলে ফাঁকা) লিখুন।" },
+  { tab: "gst", s: "#giRows", t: "৬/১৭ (GST Billing • Items Table): প্রোডাক্ট বেছে নিলে HSN, Unit (PCS/SET/PAIR/MTR/LTR/JOB), দাম ও GST% আসবে। Qty, Unit Price, Price Type (Excl./Incl.), Discount (₹/%), ও GST% দিন—Taxable, CGST, SGST, IGST অটো-হিসাব হবে।" },
+  { tab: "gst", s: "#giPayType", t: "৭/১৭ (GST Billing • Payment Settlement): ক্রেতা Full Paid, Advance, Due না Split Pay (Cash+UPI) করছে তা বেছে নিন।" },
+  { tab: "gst", s: "#giInvDisc", t: "৮/১৭ (GST Billing • Summary ও Charges): পুরো বিলের উপর Invoice Discount (₹/%), Additional Charges এবং Round-Off দিলে Grand Total ও Amount in Words অটো-আপডেট হবে।" },
+  { tab: "gst", s: "#giFinalizeBtn", t: "৯/১৭ (GST Billing • Save & Export): পরে এডিট করতে চাইলে 'Save Draft', পাকা বিল নম্বর তৈরি করতে 'Finalize GST Invoice' চাপুন। এরপর Preview, Print বা Download PDF করতে পারবেন।" },
+  { tab: "calc", s: "#gcModeSeg", t: "১০/২৬ (GST Calc • Mode): একটি অঙ্কের দ্রুত হিসাবের জন্য Single Amount, আর একাধিক প্রোডাক্ট একসাথে যোগ করতে Multiple Products বেছে নিন।" },
+  { tab: "calc", s: "#gcPriceSeg", t: "১১/২৬ (GST Calc • Pricing): Exclusive-এ দামের উপর আলাদা GST যোগ হবে; Inclusive-এ মোট দামের ভেতর থেকে Taxable ও GST আলাদা করে দেখাবে।" },
+  { tab: "calc", s: "#gcSupplySeg", t: "১২/২৬ (GST Calc • Supply Type): একই রাজ্যে বিক্রি হলে Intra-state (CGST+SGST) এবং অন্য রাজ্যে হলে Interstate (IGST) বেছে নিন।" },
+  { tab: "calc", s: "#gcInvDisc", t: "১৩/২৬ (GST Calc • Discount ও Round-Off): পুরো হিসাবের উপর Invoice Discount (₹/%) দিন এবং পয়সা রাখতে Exact Paise বা পূর্ণসংখ্যা করতে Nearest ₹1 বেছে নিন।" },
+  { tab: "calc", s: "#gcRows", t: "১৪/২৬ (GST Calc • Item Table): Item নাম, Qty, Unit Price (₹), Line Discount (₹/%) ও GST Rate দিন—Taxable ও Line Total সাথে সাথেই আপডেট হবে। Multiple মোডে + Add Product Row পাবেন।" },
+  { tab: "calc", s: "#gcOutGrand", t: "১৫/২৬ (GST Calc • Tax Breakdown): এখানে Gross Amount, Total Discount, Taxable Value, CGST/SGST (বা IGST), Total GST, Round-Off, GRAND TOTAL এবং কথায় মোট টাকা দেখায়।" },
+  { tab: "calc", s: "#gcRateSummary", t: "১৬/২৬ (GST Calc • Rate-Wise Summary): আলাদা আলাদা GST% (যেমন 5% ও 18%) অনুযায়ী মোট Taxable ও ট্যাক্সের ভাগ এখানে দেখায়।" },
+  { tab: "calc", s: "#gcCopyBtn", t: "১৭/২৬ (GST Calc • Copy ও Reset): ফলাফল কপি করে কাস্টমারকে পাঠাতে Copy Result, আর সব মুছে নতুন হিসাব শুরু করতে Reset চাপুন (এটি কোনো বিল সেভ করে না)।" },
+  { tab: "parties", ptab: "cust", s: "#cuName", t: "১৮/২৬ (Parties • Customer পরিচিতি): ক্রেতার Customer name *, Business name, Phone, Email এবং Car registration no. লিখুন—Regular ও GST বিলে অটো-বসবে।" },
+  { tab: "parties", ptab: "cust", s: "#cuGstin", t: "১৯/২৬ (Parties • Customer GST ও ঠিকানা): B2B হলে ১৫ ডিজিটের GSTIN ও Reg type (Regular/Composition), State/Code, PIN, Billing ও Shipping address এবং Notes লিখুন।" },
+  { tab: "parties", ptab: "cust", s: "#cuSaveBtn", t: "২০/২৬ (Parties • Save Customer): Save Customer চাপুন (বা Clear দিয়ে ফর্ম খালি করুন)। সেভ করা কাস্টমার সরাসরি বিলের ড্রপডাউনে চলে আসবে।" },
+  { tab: "parties", ptab: "cust", s: "#cuSearch", t: "২১/২৬ (Parties • Customer Search ও History): নাম/ফোন/গাড়ি/GSTIN দিয়ে খুঁজুন। নিচের টেবিলে প্রতিটি কাস্টমারের মোট Bills, Due (বাকি), Status এবং History/Edit/Deactivate পাবেন।" },
+  { tab: "parties", ptab: "sup", s: "#suLegal", t: "২২/২৬ (Parties • Supplier তথ্য): যে হোলসেলার/ডিলার থেকে মাল কেনেন তাদের Legal business name *, Trade name, Contact person, Phone, Email, GSTIN ও State/Code লিখুন।" },
+  { tab: "parties", ptab: "sup", s: "#suBank", t: "২৩/২৬ (Parties • Supplier Bank ও Save): সাপ্লায়ারের Address, Bank details (ব্যাংক/A/C/IFSC) ও Notes দিয়ে Save Supplier চাপুন।" },
+  { tab: "parties", ptab: "pur", s: "#puSupplier", t: "২৪/২৬ (Parties • Purchase Header): Supplier *, Supplier invoice no. *, Invoice date এবং Place of supply state/code দিন (দোকানের স্টেটের সাথে মিললে CGST+SGST, আলাদা হলে IGST)।" },
+  { tab: "parties", ptab: "pur", s: "#puPricing", t: "২৫/২৬ (Parties • Pricing, Payment ও ITC): Pricing mode (Excl./Incl.), Payment status (Paid/Partial/Due), Paid amount এবং ITC eligibility (Under Review/Eligible/Partial/Ineligible) বেছে নিন।" },
+  { tab: "parties", ptab: "pur", s: "#puRows", t: "২৬/২৬ (Parties • Purchase Items ও Record): Product, HSN, Qty, Purchase Price, Discount (₹/%) ও GST% দিয়ে + Add Purchased Item করুন, তারপর Record Purchase Invoice চাপুন।" }
 ];
 
 export const tour = mk(
@@ -836,39 +865,117 @@ export const tour = mk(
 );
 tour.hidden = true;
 let ti = 0;
+let activeTourSteps = TOUR;
+let tourTabSwitcher = null;
 
 export function tourShow() {
-  const st = TOUR[ti];
-  const el = document.querySelector(st.s);
-  if (!el) return;
-  el.scrollIntoView({ block: "center" });
-  const r = el.getBoundingClientRect();
-  const hole = tour.querySelector(".hole");
-  const tip = tour.querySelector(".tip");
-  Object.assign(hole.style, {
-    left: r.left - 6 + "px",
-    top: r.top - 6 + "px",
-    width: r.width + 12 + "px",
-    height: r.height + 12 + "px"
+  const st = activeTourSteps[ti];
+  if (!st) return;
+  if (st.tab && tourTabSwitcher) {
+    tourTabSwitcher(st.tab);
+  }
+  if (st.ptab) {
+    document.querySelector(`#ptabs button[data-pt="${st.ptab}"]`)?.click();
+  }
+  requestAnimationFrame(() => {
+    const el = document.querySelector(st.s);
+    if (!el) return;
+    el.scrollIntoView({ block: "center" });
+    const r = el.getBoundingClientRect();
+    const hole = tour.querySelector(".hole");
+    const tip = tour.querySelector(".tip");
+    Object.assign(hole.style, {
+      left: r.left - 6 + "px",
+      top: r.top - 6 + "px",
+      width: r.width + 12 + "px",
+      height: r.height + 12 + "px"
+    });
+    tip.querySelector(".tt").textContent = st.t;
+    tip.querySelector("small").textContent = `${ti + 1} / ${activeTourSteps.length}`;
+    $("tNext").textContent = ti === activeTourSteps.length - 1 ? "Done ✓" : "Next →";
+    const below = r.bottom + 190 < innerHeight;
+    tip.style.top = (below ? r.bottom + 14 : Math.max(10, r.top - 190)) + "px";
+    tip.style.left = Math.max(10, Math.min(innerWidth - 310, r.left)) + "px";
   });
-  tip.querySelector(".tt").textContent = st.t;
-  tip.querySelector("small").textContent = `${ti + 1} / ${TOUR.length}`;
-  $("tNext").textContent = ti === TOUR.length - 1 ? "Done ✓" : "Next →";
-  const below = r.bottom + 190 < innerHeight;
-  tip.style.top = (below ? r.bottom + 14 : Math.max(10, r.top - 190)) + "px";
-  tip.style.left = Math.max(10, Math.min(innerWidth - 310, r.left)) + "px";
 }
 
-export function tourStart(onSetTab) {
-  if (onSetTab) onSetTab("bill");
+export function tourStart(onSetTab, mode = "regular") {
+  tourTabSwitcher = onSetTab || null;
+  if (mode === "gst") {
+    activeTourSteps = TOUR_GST;
+  } else if (mode === "gst-only") {
+    activeTourSteps = TOUR_GST.filter(s => s.tab === "gst");
+  } else if (mode === "calc-only") {
+    activeTourSteps = TOUR_GST.filter(s => s.tab === "calc");
+  } else if (mode === "parties-only") {
+    activeTourSteps = TOUR_GST.filter(s => s.tab === "parties");
+  } else {
+    activeTourSteps = TOUR;
+  }
+  if (onSetTab) onSetTab(activeTourSteps[0]?.tab || "bill");
   window.scrollTo(0, 0);
   ti = 0;
   tour.hidden = false;
   tourShow();
 }
 
+export function openHelpGuide(onSetTab) {
+  const dlg = $("helpGuideDlg");
+  if (!dlg) return tourStart(onSetTab, "gst");
+  const close = () => dlg.close();
+  const tourBtnLabels = {
+    gst: "🚀 GST Billing লাইভ ট্যুর (৯ ধাপ)",
+    calc: "🚀 GST Calc লাইভ ট্যুর (৮ ধাপ)",
+    parties: "🚀 Parties লাইভ ট্যুর (৯ ধাপ)"
+  };
+  const tourModes = {
+    gst: "gst-only",
+    calc: "calc-only",
+    parties: "parties-only"
+  };
+
+  if (!dlg.dataset.bound) {
+    dlg.dataset.bound = "1";
+    dlg.dataset.activeHgTab = "gst";
+    const hgPanels = {
+      gst: $("hgPanelGst"),
+      calc: $("hgPanelCalc"),
+      parties: $("hgPanelParties")
+    };
+    $("hgTabs")?.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-hgtab]");
+      if (!btn) return;
+      const key = btn.dataset.hgtab;
+      dlg.dataset.activeHgTab = key;
+      $("hgTabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", b === btn));
+      Object.entries(hgPanels).forEach(([k, panel]) => {
+        if (panel) panel.hidden = k !== key;
+      });
+      if ($("hgStartSectionTour")) {
+        $("hgStartSectionTour").textContent = tourBtnLabels[key] || tourBtnLabels.gst;
+      }
+    });
+    $("hgCloseX")?.addEventListener("click", close);
+    $("hgCloseBtn")?.addEventListener("click", close);
+    $("hgStartSectionTour")?.addEventListener("click", () => {
+      const activeKey = dlg.dataset.activeHgTab || "gst";
+      close();
+      tourStart(onSetTab, tourModes[activeKey] || "gst-only");
+    });
+    $("hgStartGstTour")?.addEventListener("click", () => {
+      close();
+      tourStart(onSetTab, "gst");
+    });
+    $("hgStartRegTour")?.addEventListener("click", () => {
+      close();
+      tourStart(onSetTab, "regular");
+    });
+  }
+  dlg.showModal();
+}
+
 export function tourNext(onTourEnd) {
-  if (ti >= TOUR.length - 1) {
+  if (ti >= activeTourSteps.length - 1) {
     tourEnd(onTourEnd);
   } else {
     ti++;

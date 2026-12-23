@@ -858,6 +858,143 @@
 
 <datalist id="prods"></datalist>
 
+<dialog id="helpGuideDlg" class="dlg-wide">
+  <div class="dh" style="display:flex;justify-content:space-between;align-items:center">
+    <span>📘 DRIFT বিস্তারিত বাংলা গাইড (GST Billing • GST Calc • Parties)</span>
+    <button type="button" class="btn soft small" id="hgCloseX">✕</button>
+  </div>
+  <div class="dlg-tabs" id="hgTabs" style="margin:0 18px">
+    <button type="button" data-hgtab="gst" class="on">🧾 GST Billing (প্রতিটি অপশন)</button>
+    <button type="button" data-hgtab="calc">🧮 GST Calc (প্রতিটি অপশন)</button>
+    <button type="button" data-hgtab="parties">👥 Parties (Customer / Supplier / Purchase)</button>
+  </div>
+  <div class="db" style="max-height:66vh;overflow-y:auto;font-size:13px;line-height:1.6">
+    <!-- Tab 1: GST Billing -->
+    <div id="hgPanelGst" class="hg-panel">
+      <div class="party-card" style="padding:10px 12px">
+        <b>১. Seller Details ও Invoice Details (উপরের অংশ)</b>
+        <ul style="margin:6px 0 0 18px;padding:0;color:var(--ink2)">
+          <li><b>Seller Box:</b> আপনার দোকানের নাম, GSTIN ও State (⚙ Shop Settings থেকে অটো-আসে)।</li>
+          <li><b>Invoice No.:</b> ড্রাফট থাকলে <code>DRAFT</code> থাকে; <b>Finalize</b> করলে স্থায়ী নম্বর (যেমন <code>GST/26-27/0001</code>) তৈরি হয়।</li>
+          <li><b>Invoice Date &amp; Financial Year:</b> বিলের তারিখ ও অর্থবর্ষ (যেমন <code>26-27</code>)।</li>
+          <li><b>Document Type:</b> সাধারণ ট্যাক্স বিলের জন্য <b>Tax Invoice</b> (B2B বা B2C), আর Composition ডিলার বা Exempt বিলের জন্য <b>Bill of Supply</b>।</li>
+          <li><b>Place of Supply State &amp; Code:</b> ক্রেতা কোন রাজ্যের তা বেছে নিন। দোকানের স্টেট কোডের সাথে মিললে অটোমেটিক <b>CGST + SGST</b> (Intra-state), আর আলাদা হলে <b>IGST</b> (Inter-state) হবে।</li>
+          <li><b>Default Pricing Mode:</b> আইটেমের দাম <b>Exclusive</b> (দামের উপর আলাদা GST যোগ হবে) না <b>Inclusive</b> (দামের ভেতরেই GST ধরা আছে)।</li>
+          <li><b>Payment Terms &amp; Reverse Charge (RCM):</b> পেমেন্টের শর্ত (যেমন Due on Receipt) লিখুন; কেবল আইনগত RCM প্রযোজ্য হলে তবেই Reverse Charge টিক দিন।</li>
+        </ul>
+      </div>
+
+      <div class="party-card" style="padding:10px 12px">
+        <b>২. Buyer / Customer Details (ক্রেতার তথ্য)</b>
+        <ul style="margin:6px 0 0 18px;padding:0;color:var(--ink2)">
+          <li><b>Select Saved Customer ড্রপডাউন:</b> <b>Parties</b>-এ সেভ করা কাস্টমার বেছে নিলে নাম, ফোন, GSTIN, Reg Type, গাড়ির নম্বর ও ঠিকানা অটোমেটিক ভরে যাবে।</li>
+          <li><b>Customer Name * ও Phone:</b> Walk-in বা নতুন কাস্টমারের নাম ও মোবাইল নম্বর লিখুন।</li>
+          <li><b>Buyer GSTIN ও Registration Type:</b> ব্যবসার নামে বিল (B2B) হলে ১৫ ডিজিটের GSTIN ও Regular/Composition দিন; সাধারণ ক্রেতা (B2C) হলে <b>Unregistered / Consumer</b> রাখুন।</li>
+          <li><b>Car No., Billing &amp; Shipping Address:</b> গাড়ির নম্বর এবং বিলিং ঠিকানা লিখুন। ডেলিভারির ঠিকানা একই হলে Shipping Address ফাঁকা রাখুন।</li>
+        </ul>
+      </div>
+
+      <div class="party-card" style="padding:10px 12px">
+        <b>৩. Items Table (প্রতিটি ঘরের কাজ)</b>
+        <ul style="margin:6px 0 0 18px;padding:0;color:var(--ink2)">
+          <li><b>Product / Description:</b> প্রোডাক্টের নাম লিখুন বা তালিকা থেকে বেছে নিন—HSN, Unit, দাম ও GST% অটো-আসবে।</li>
+          <li><b>HSN/SAC:</b> পণ্যের ৪/৬/৮ ডিজিটের HSN কোড বা সার্ভিসের SAC কোড।</li>
+          <li><b>Qty (পরিমাণ):</b> কয়টি বিক্রি করছেন (যেমন <code>1</code>, <code>2</code>, <code>1.5</code>)।</li>
+          <li><b>Unit (একক):</b> ড্রপডাউন থেকে বেছে নিন — <code>PCS</code> (পিস), <code>SET</code> (সেট), <code>PAIR</code> (জোড়া), <code>MTR</code> (মিটার), <code>LTR</code> (লিটার), <code>JOB</code> (সার্ভিস/কাজ)।</li>
+          <li><b>Unit Price:</b> <b>১টি</b> ইউনিটের দাম (মোট দাম নয়)।</li>
+          <li><b>Price Type (Excl. / Incl.):</b> Unit Price-এর সাথে GST আলাদা যোগ হবে (<b>Excl.</b>), নাকি ভেতরেই ধরা আছে (<b>Incl.</b>)।</li>
+          <li><b>Discount (₹ / %):</b> লাইন-আইটেমে টাকা (<code>₹</code>) বা শতকরা (<code>%</code>) ছাড় দিন। ডিসকাউন্ট আগে বাদ যায়, তারপর ট্যাক্স হিসাব হয়।</li>
+          <li><b>GST %:</b> প্রযোজ্য GST হার (যেমন <code>0</code>, <code>5</code>, <code>18</code>, <code>28</code>)। পাশের <b>Taxable, CGST, SGST, IGST ও Line Total</b> অটোমেটিক হিসাব হবে।</li>
+          <li><b>+ Add Item Row / ×:</b> নতুন সারি যোগ বা মুছে ফেলা।</li>
+        </ul>
+      </div>
+
+      <div class="party-card" style="padding:10px 12px">
+        <b>৪. Payment Settlement, Summary ও Action Buttons</b>
+        <ul style="margin:6px 0 0 18px;padding:0;color:var(--ink2)">
+          <li><b>Full Paid / Advance / Due / Split Pay:</b> পুরো টাকা নগদ/UPI, আংশিক অগ্রিম, পুরো বাকি, অথবা Cash+UPI মিলিয়ে পেমেন্ট নিন।</li>
+          <li><b>Invoice Discount, Additional Charges &amp; Round-Off:</b> পুরো বিলের উপর অতিরিক্ত ছাড়, ফিটিং/লেবার চার্জ এবং পয়সা রাউন্ড-অফ।</li>
+          <li><b>Save Draft:</b> অসম্পূর্ণ বিল সেভ করে রাখা (পরে এডিট করা যাবে)।</li>
+          <li><b>✓ Finalize GST Invoice:</b> পাকা ইনভয়েস নম্বর তৈরি করে সেভ করে (পরে এডিট করা যায় না, Reports ও Saved Bills-এ যুক্ত হয়)।</li>
+          <li><b>👁 Preview / 🖨 Print / ⬇ Download PDF / Cancel:</b> A4 GST Tax Invoice প্রিভিউ দেখা, প্রিন্ট করা, PDF নামানো বা প্রয়োজনে বিল বাতিল করা।</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Tab 2: GST Calc -->
+    <div id="hgPanelCalc" class="hg-panel" hidden>
+      <div class="party-card" style="padding:10px 12px">
+        <b>১. উপরের কন্ট্রোল (Mode, Pricing, Supply, Discount, Round-Off)</b>
+        <ul style="margin:6px 0 0 18px;padding:0;color:var(--ink2)">
+          <li><b>Mode — Single Amount vs Multiple Products:</b> একটি মাত্র দামের উপর দ্রুত ট্যাক্স বের করতে <b>Single Amount</b>, আর একাধিক প্রোডাক্ট একসাথে যোগ করে হিসাব করতে <b>Multiple Products</b> বেছে নিন।</li>
+          <li><b>Pricing — Exclusive vs Inclusive:</b>
+            <br>• <b>Exclusive:</b> আসল দামের সাথে আলাদা করে GST যোগ করে মোট দাম দেখাবে (যেমন ₹1,000 + 18% = ₹1,180)।
+            <br>• <b>Inclusive:</b> মোট দামের ভেতর থেকেই আসল Taxable দাম ও GST আলাদা করে দেখাবে (যেমন ₹1,180-এর মধ্যে ₹1,000 + ₹180 GST)।</li>
+          <li><b>Supply Type — Intra-state vs Interstate:</b> একই রাজ্যে বিক্রি হলে <b>Intra-state (CGST+SGST)</b> — ট্যাক্স আধাআধি ভাগ হবে; অন্য রাজ্যে বিক্রি হলে <b>Interstate (IGST)</b> — পুরো ট্যাক্স IGST হবে।</li>
+          <li><b>Invoice Discount (₹ / %):</b> পুরো হিসাবের উপর অতিরিক্ত টাকা (<code>₹</code>) বা শতকরা (<code>%</code>) ছাড় দিয়ে নিট GST দেখুন।</li>
+          <li><b>Round-Off (Exact Paise / Nearest ₹1):</b> পয়সাসহ সঠিক হিসাব চাইলে <b>Exact Paise</b>, আর কাছাকাছি পূর্ণ টাকায় নিতে চাইলে <b>Nearest ₹1</b> বেছে নিন।</li>
+        </ul>
+      </div>
+
+      <div class="party-card" style="padding:10px 12px">
+        <b>২. Item Table, Tax Breakdown, Rate Summary ও Action বাটন</b>
+        <ul style="margin:6px 0 0 18px;padding:0;color:var(--ink2)">
+          <li><b>Item Table:</b> <b>Item / Description</b> (নাম/বিবরণ), <b>Qty</b> (পরিমাণ), <b>Unit Price (₹)</b> (১টির দাম), <b>Line Discount (₹/%)</b> (প্রতি আইটেমের ছাড়) এবং <b>GST Rate</b> (Shop Settings-এর প্রিসেট থেকে লোড হয়)। সাথে সাথেই <b>Taxable</b> ও <b>Line Total</b> দেখাবে। Multiple মোডে <b>+ Add Product Row</b> দিয়ে আরও সারি যোগ করুন বা <b>×</b> দিয়ে মুছুন।</li>
+          <li><b>Tax Breakdown:</b> Gross Amount, Total Discount, Taxable Value, CGST, SGST (অথবা IGST), Total GST, Round-Off, <b>GRAND TOTAL</b> এবং কথায় মোট টাকা দেখায়।</li>
+          <li><b>Rate-Wise Summary:</b> আলাদা আলাদা GST% (যেমন 5%, 18%) অনুযায়ী মোট Taxable ও ট্যাক্সের ভাগ দেখায়।</li>
+          <li><b>📋 Copy Result ও ↺ Reset:</b> হিসাবটি টেক্সট আকারে কপি করে কাস্টমারকে পাঠাতে <b>Copy Result</b> এবং সব রিসেট করতে <b>Reset</b> চাপুন। <i>(এটি শুধুই এস্টিমেশন ক্যালকুলেটর—কোনো সেলস রেকর্ড সেভ করে না।)</i></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Tab 3: Parties -->
+    <div id="hgPanelParties" class="hg-panel" hidden>
+      <div class="party-card" style="padding:10px 12px">
+        <b>১. 👥 Customers সাব-ট্যাব (ক্রেতা ব্যবস্থাপনা — প্রতিটি ঘর)</b>
+        <ul style="margin:6px 0 0 18px;padding:0;color:var(--ink2)">
+          <li><b>Customer name *, Business name, Phone, Email:</b> ক্রেতার নাম (বাধ্যতামূলক), ব্যবসার নাম, ফোন নম্বর ও ইমেইল।</li>
+          <li><b>Car registration no.:</b> গাড়ির নম্বর (যেমন <code>WB 12 AB 1234</code>) — Regular ও GST বিলে অটো-বসে।</li>
+          <li><b>GSTIN (15-char) ও Registration type:</b> B2B ক্রেতা হলে ১৫ ডিজিটের GSTIN এবং <b>Regular</b> বা <b>Composition</b> বেছে নিন; সাধারণ ক্রেতা হলে <b>Unregistered</b> রাখুন।</li>
+          <li><b>State, State code, PIN code:</b> ক্রেতার রাজ্য ও ২-ডিজিটের স্টেট কোড (GST বিলে CGST+SGST নাকি IGST হবে তা এখান থেকে ঠিক হয়)।</li>
+          <li><b>Billing address, Shipping address ও Notes:</b> বিলিং ঠিকানা লিখুন; ডেলিভারির ঠিকানা একই হলে Shipping address ফাঁকা রাখুন।</li>
+          <li><b>Save / Clear, Search ও তালিকা:</b> <b>Save Customer</b> চাপলে সেভ হবে। নিচের সার্চ বারে নাম/ফোন/গাড়ি/GSTIN দিয়ে খুঁজুন; তালিকায় তার <b>Bills</b>, মোট বাকি (<b>Due</b>), <b>Status</b> ও <b>History / Edit / Deactivate</b> বাটন পাবেন।</li>
+        </ul>
+      </div>
+
+      <div class="party-card" style="padding:10px 12px">
+        <b>২. 🏭 Suppliers সাব-ট্যাব (সাপ্লায়ার/হোলসেলার — প্রতিটি ঘর)</b>
+        <ul style="margin:6px 0 0 18px;padding:0;color:var(--ink2)">
+          <li><b>Legal business name *, Trade name, Contact person:</b> সাপ্লায়ারের আইনি নাম (বাধ্যতামূলক), দোকানের নাম ও যোগাযোগকারীর নাম।</li>
+          <li><b>Phone, Email, GSTIN (15-char):</b> সাপ্লায়ারের যোগাযোগ নম্বর ও ১৫ ডিজিটের GSTIN।</li>
+          <li><b>State, State code, Address:</b> সাপ্লায়ারের রাজ্য ও ঠিকানা (Purchase বিলে CGST+SGST না IGST হবে তা নির্ধারণ করে)।</li>
+          <li><b>Bank details (opt) ও Notes:</b> সাপ্লায়ারের ব্যাংক নাম, অ্যাকাউন্ট নম্বর ও IFSC লিখে রাখুন যাতে পেমেন্ট করতে সুবিধা হয়।</li>
+          <li><b>Save / Clear ও Search:</b> সেভ করার পর নিচের তালিকায় সাপ্লায়ার সার্চ, এডিট বা নিষ্ক্রিয় (Deactivate) করতে পারবেন।</li>
+        </ul>
+      </div>
+
+      <div class="party-card" style="padding:10px 12px">
+        <b>৩. 🧾 Purchase Invoices সাব-ট্যাব (মাল কেনার বিল — প্রতিটি ঘর)</b>
+        <ul style="margin:6px 0 0 18px;padding:0;color:var(--ink2)">
+          <li><b>Supplier * ও Supplier invoice no. *:</b> আগে Suppliers-এ সেভ করা সাপ্লায়ার বেছে নিন এবং সাপ্লায়ারের বিলের নম্বর (যেমন <code>SUP-2026-001</code>) ও <b>Invoice date</b> দিন।</li>
+          <li><b>Place of supply state ও code:</b> মাল কোন রাজ্যে কেনা হয়েছে তা বেছে নিন (দোকানের স্টেটের সাথে মিললে CGST+SGST, আলাদা হলে IGST)।</li>
+          <li><b>Pricing mode:</b> সাপ্লায়ারের বিলের দাম <b>Exclusive of GST</b> না <b>Inclusive of GST</b> তা বেছে নিন।</li>
+          <li><b>Payment status ও Paid amount ₹:</b> <b>Paid</b> (পুরো দেওয়া হয়েছে — Paid amount অটো), <b>Partial</b> (আংশিক কত টাকা দিয়েছেন লিখুন), অথবা <b>Due</b> (বাকি)।</li>
+          <li><b>ITC eligibility status:</b> এই কেনাকাটায় Input Tax Credit পাওয়া যাবে কিনা — <b>Under Review</b> (যাচাই বাকি), <b>Eligible</b> (যোগ্য), <b>Partial</b>, নাকি <b>Ineligible</b> তা চিহ্নিত করুন।</li>
+          <li><b>Purchase Items Table ও Record Purchase Invoice:</b> <b>Product, HSN, Qty, Purchase Price, Discount (₹/%), GST %</b> দিন, <b>+ Add Purchased Item</b> দিয়ে আরও আইটেম যোগ করুন। নিচে লাইভ <b>Taxable • GST • Grand Total</b> দেখে <b>Record Purchase Invoice</b> চাপুন।</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="df" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn primary" id="hgStartSectionTour">🚀 GST Billing লাইভ ট্যুর (৯ ধাপ)</button>
+      <button type="button" class="btn soft" id="hgStartGstTour">সম্পূর্ণ ট্যুর (২৬ ধাপ)</button>
+      <button type="button" class="btn soft" id="hgStartRegTour">🧾 সাধারণ বিল ট্যুর</button>
+    </div>
+    <button type="button" class="btn soft" id="hgCloseBtn">বন্ধ করুন</button>
+  </div>
+</dialog>
+
 <dialog id="dlg" class="dlg-wide">
   <div class="dh">Shop, Billing &amp; GST Settings</div>
   <div class="dlg-tabs" id="dlgTabs">

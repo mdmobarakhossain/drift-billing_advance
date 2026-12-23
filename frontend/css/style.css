@@ -4377,6 +4377,15 @@ dialog.dlg-wide {
   max-width: 104px;
 }
 
+.hg-panel {
+  display: grid;
+  gap: 10px;
+}
+
+.hg-panel[hidden] {
+  display: none !important;
+}
+
 .gi-table .gi-ptype {
   min-width: 78px;
   padding: 6px 4px;

@@ -41,7 +41,8 @@ import {
   tourShow,
   tourStart,
   tourNext,
-  tourEnd
+  tourEnd,
+  openHelpGuide
 } from "./ui.js";
 
 import {
@@ -1875,7 +1876,7 @@ if (!SR) {
 // Guided Tour
 $("tNext").onclick = () => tourNext(() => state.setToured(true));
 $("tSkip").onclick = () => tourEnd(() => state.setToured(true));
-$("tourBtn").onclick = () => tourStart(tab => setTab(tab));
+$("tourBtn").onclick = () => openHelpGuide(tab => setTab(tab));
 window.addEventListener("resize", () => {
   if (!tour.hidden) tourShow();
 });
