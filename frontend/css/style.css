@@ -1784,6 +1784,12 @@ table.bl {
   font-weight: 500;
 }
 
+.dseg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
 .dseg button {
   border: 1px solid var(--line);
   background: var(--surface);
@@ -3782,6 +3788,7 @@ table.pp-it .pp-amt {
 dialog.dlg-wide {
   max-width: 780px;
   width: min(95vw, 780px);
+  max-height: 92dvh;
 }
 
 .dlg-tabs {
@@ -4270,8 +4277,18 @@ dialog.dlg-wide {
   grid-column: 1 / -1;
 }
 
+.party-grid > *,
+.gst-calc-results > *,
+.gi-top-grid > * {
+  min-width: 0;
+}
+
 .party-grid input,
 .party-grid select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 7px 9px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);

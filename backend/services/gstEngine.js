@@ -164,7 +164,7 @@ export function calculateGstInvoice(input = {}, options = {}) {
       errors.push(`Row ${idx + 1}: GST rate must be between 0 and 100`);
     }
 
-    const linePricing = raw.pricingMode || pricingMode;
+    const linePricing = raw.pricingMode || raw.priceType || pricingMode;
     const grossPaise = roundFloatToPaise(qty * unitPrice * 100);
 
     const discVal = Number(raw.discountValue ?? 0);
